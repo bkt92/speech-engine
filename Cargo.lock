@@ -1111,7 +1111,7 @@ checksum = "9d6a5ee0111f29595ffb95fc780133e0761a4482075b081b45b35a75aa526078"
 
 [[package]]
 name = "sd_wyoming"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "flate2",
  "half",
@@ -1119,6 +1119,7 @@ dependencies = [
  "ptts",
  "rand",
  "rand_distr",
+ "regex",
  "rustls",
  "rustls-native-certs",
  "serde",

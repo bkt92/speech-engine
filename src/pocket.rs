@@ -11,6 +11,7 @@ use crate::pocket_model::{
 };
 use crate::protocol::SpeechSettings;
 use crate::registry::{DiscoverySummary, ListedVoice};
+use crate::text_rules::CustomRules;
 use crate::wyoming::AudioFormat;
 use std::collections::HashMap;
 use std::env;
@@ -126,11 +127,37 @@ impl PocketEngine {
             }
         };
 
+        let (custom_rules, rule_warnings, rules_file) = CustomRules::load(
+            config.custom_rules_path.as_deref(),
+            config.disable_default_custom_rules,
+            &config.inline_rules,
+        );
+        for w in rule_warnings {
+            logger.warn(&format!("custom rules: {}", w));
+        }
+        if !custom_rules.is_empty() {
+            if let Some(ref p) = rules_file {
+                logger.info(&format!(
+                    "loaded {} custom rules (shared file: {})",
+                    custom_rules.len(),
+                    p.display()
+                ));
+            } else {
+                logger.info(&format!(
+                    "loaded {} inline custom rules",
+                    custom_rules.len()
+                ));
+            }
+        }
+
         let load_params = ModelLoadParams {
             temperature: config.temperature,
             eos_threshold: config.eos_threshold,
             noise_clamp: config.noise_clamp,
             seed: config.seed,
+            normalize: config.normalize,
+            normalize_rules: config.normalize_rules,
+            custom_rules,
         };
 
         let model = AnyPocketModel::load(

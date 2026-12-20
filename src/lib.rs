@@ -15,6 +15,7 @@ pub mod pocket_text;
 pub mod protocol;
 pub mod registry;
 pub mod ssml;
+pub mod text_rules;
 pub mod wav;
 pub mod wyoming;
 pub mod wyoming_backend;

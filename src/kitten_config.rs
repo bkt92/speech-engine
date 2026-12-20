@@ -21,6 +21,12 @@ pub struct KittenConfig {
     pub vocab_path: Option<PathBuf>,
     /// Optional explicit path to `libonnxruntime.so` (auto-discovered if `None`).
     pub ort_dylib_path: Option<PathBuf>,
+    /// Optional path to shared custom rules file (`None` = auto-discover `tts_rules.conf`).
+    pub custom_rules_path: Option<PathBuf>,
+    /// Set `true` when `custom_rules_path = none|off` to skip auto-discovering `tts_rules.conf`.
+    pub disable_default_custom_rules: bool,
+    /// Inline replacement rules parsed from `[rules]` in `kitten.conf`.
+    pub inline_rules: Vec<String>,
     /// Audio player backend (`auto` | `pw-play` | `paplay` | `aplay`).
     pub audio_player: AudioPlayerKind,
     /// Initial PCM prebuffer before starting audio playback (ms).
@@ -44,6 +50,9 @@ impl Default for KittenConfig {
             voices_path: None,
             vocab_path: None,
             ort_dylib_path: None,
+            custom_rules_path: None,
+            disable_default_custom_rules: false,
+            inline_rules: Vec::new(),
             audio_player: AudioPlayerKind::Auto,
             prebuffer_ms: 0,
             audio_idle_timeout_ms: 5000,
@@ -103,10 +112,20 @@ impl KittenConfig {
 
     pub fn parse(content: &str) -> Self {
         let mut cfg = Self::default();
+        let mut in_rules_section = false;
 
         for raw_line in content.lines() {
             let line = strip_comment(raw_line).trim();
-            if line.is_empty() || (line.starts_with('[') && line.ends_with(']')) {
+            if line.is_empty() {
+                continue;
+            }
+            if line.starts_with('[') && line.ends_with(']') {
+                let sec = line[1..line.len() - 1].trim().to_ascii_lowercase();
+                in_rules_section = sec == "rules";
+                continue;
+            }
+            if in_rules_section {
+                cfg.inline_rules.push(line.to_string());
                 continue;
             }
             let Some((raw_key, raw_val)) = line.split_once('=') else {
@@ -149,6 +168,16 @@ impl KittenConfig {
                 }
                 "ort_dylib_path" | "onnxruntime_path" => {
                     cfg.ort_dylib_path = non_empty_path(val);
+                }
+                "custom_rules_path" | "rules_path" => {
+                    let lower = val.to_ascii_lowercase();
+                    if matches!(lower.as_str(), "none" | "off" | "false") {
+                        cfg.custom_rules_path = None;
+                        cfg.disable_default_custom_rules = true;
+                    } else {
+                        cfg.custom_rules_path = non_empty_path(val);
+                        cfg.disable_default_custom_rules = false;
+                    }
                 }
                 "audio_player" => {
                     cfg.audio_player = match val.to_ascii_lowercase().as_str() {
@@ -239,6 +268,9 @@ mod tests {
             audio_idle_timeout_ms = 3000
             trim_silence = false
             log_level = 4
+
+            [rules]
+            k8s = Kubernetes
             "#,
         );
         assert_eq!(cfg.default_voice, "Danny");
@@ -250,5 +282,6 @@ mod tests {
         assert_eq!(cfg.audio_idle_timeout_ms, 3000);
         assert!(!cfg.trim_silence);
         assert_eq!(cfg.log_level, 4);
+        assert_eq!(cfg.inline_rules, vec!["k8s = Kubernetes"]);
     }
 }

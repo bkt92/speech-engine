@@ -28,6 +28,20 @@ speed = 1.0
 # Ánh xạ tham số `rate` (-100..100) của Speech Dispatcher sang tốc độ phát (WSOLA).
 use_rate = true
 
+# Chuẩn hóa văn bản (số, tiền tệ, ngày, giờ, URL, email, ký hiệu, viết tắt) trước khi đọc:
+#   en (mặc định, dùng ptts::preprocess) | fr | de | es | pt | kitten | off
+normalize = en
+
+# Bộ rule cho ptts::preprocess:
+#   all (mặc định: numbers, currency, dashed-digits, emails, urls, abbreviations, elongations, phones, times, dates)
+#   default (bỏ phones, times, dates) | none | hoặc danh sách cách nhau bởi dấu phẩy
+normalize_rules = all
+
+# File custom rule dùng chung cho cả sd_pocket & sd_kitten.
+# Bỏ trống = tự động đọc ~/.config/speech-dispatcher/modules/tts_rules.conf nếu tồn tại.
+# Đặt `custom_rules_path = none` để tắt tự động đọc file dùng chung.
+# custom_rules_path = ~/.config/speech-dispatcher/modules/tts_rules.conf
+
 # Tham số sinh âm thanh nâng cao của Pocket TTS 7M (để trống = dùng chuẩn của model YAML).
 # temperature = 0.3
 # eos_threshold = -1.0
@@ -57,3 +71,9 @@ trim_silence = true
 
 # Mức log (0..5), log luôn ghi ra stderr (hoặc debug file khi bật DEBUG ON).
 log_level = 2
+
+# Custom rule riêng cho sd_pocket (áp dụng thêm sau file tts_rules.conf dùng chung):
+# [rules]
+# k8s = Kubernetes
+# *-> = to
+# re:\bPR#(\d+)\b = pull request $1

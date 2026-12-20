@@ -121,6 +121,16 @@ if [[ "$INSTALL_POCKET" -eq 1 ]]; then
     fi
 fi
 
+if [[ "$INSTALL_KITTEN" -eq 1 || "$INSTALL_POCKET" -eq 1 ]]; then
+    RULES_CONF="$USER_CONF_DIR/modules/tts_rules.conf"
+    if [[ ! -f "$RULES_CONF" ]]; then
+        cp "$ROOT_DIR/config/tts_rules.conf.example" "$RULES_CONF"
+        echo "Created $RULES_CONF"
+    else
+        echo "Kept existing $RULES_CONF"
+    fi
+fi
+
 cat <<'EOF'
 
 Hoàn tất cài đặt! Tiếp theo:

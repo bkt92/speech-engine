@@ -7,6 +7,7 @@ use crate::logger::Logger;
 use crate::openai::sd_rate_to_openai_speed;
 use crate::protocol::SpeechSettings;
 use crate::registry::{DiscoverySummary, ListedVoice};
+use crate::text_rules::CustomRules;
 use crate::wyoming::AudioFormat;
 use flate2::read::DeflateDecoder;
 use ort::environment::Environment;
@@ -127,6 +128,7 @@ struct KittenEngine {
     session: Mutex<Session>,
     voices: VoicePack,
     g2p: EnglishG2p,
+    custom_rules: CustomRules,
     listed: Vec<VoiceMeta>,
 }
 
@@ -309,6 +311,29 @@ impl KittenEngine {
             }
         };
 
+        let (custom_rules, rule_warnings, rules_file) = CustomRules::load(
+            config.custom_rules_path.as_deref(),
+            config.disable_default_custom_rules,
+            &config.inline_rules,
+        );
+        for w in rule_warnings {
+            logger.warn(&format!("custom rules: {}", w));
+        }
+        if !custom_rules.is_empty() {
+            if let Some(ref p) = rules_file {
+                logger.info(&format!(
+                    "loaded {} custom rules (shared file: {})",
+                    custom_rules.len(),
+                    p.display()
+                ));
+            } else {
+                logger.info(&format!(
+                    "loaded {} inline custom rules",
+                    custom_rules.len()
+                ));
+            }
+        }
+
         let listed = build_voice_list(&voices);
         logger.info(&format!(
             "KittenTTS 2 Nano ready ({} voices, {} lexicon entries)",
@@ -320,6 +345,7 @@ impl KittenEngine {
             session: Mutex::new(session),
             voices,
             g2p,
+            custom_rules,
             listed,
         })
     }
@@ -534,7 +560,9 @@ impl KittenBackend {
         let mut settings = SpeechSettings::default();
         settings.synthesis_voice = voice.map(str::to_string);
         let voice_key = engine.resolve_voice_key(&settings, &self.config.default_voice);
-        let chunks = engine.g2p.phonemize_chunks(text);
+        let chunks = engine
+            .g2p
+            .phonemize_chunks_with_rules(text, &engine.custom_rules);
         if chunks.is_empty() {
             return Ok(Vec::new());
         }
@@ -654,7 +682,9 @@ impl TtsBackend for KittenBackend {
         let voice_key = eng.resolve_voice_key(settings, &self.config.default_voice);
         let speed = compute_speed(self.config.speed, self.config.use_rate, settings.rate);
 
-        let chunks = eng.g2p.phonemize_streaming_chunks(text);
+        let chunks = eng
+            .g2p
+            .phonemize_streaming_chunks_with_rules(text, &eng.custom_rules);
         if chunks.is_empty() {
             logger.debug("text produced no speakable phonemes");
             return SynthesisOutcome::Completed;

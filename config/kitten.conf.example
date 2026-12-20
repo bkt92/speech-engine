@@ -24,6 +24,11 @@ speed = 1.0
 # Ánh xạ tham số `rate` (-100..100) của Speech Dispatcher sang tốc độ đọc của KittenTTS.
 use_rate = true
 
+# File custom rule dùng chung cho cả sd_pocket & sd_kitten.
+# Bỏ trống = tự động đọc ~/.config/speech-dispatcher/modules/tts_rules.conf nếu tồn tại.
+# Đặt `custom_rules_path = none` để tắt tự động đọc file dùng chung.
+# custom_rules_path = ~/.config/speech-dispatcher/modules/tts_rules.conf
+
 # Tùy chọn nâng cao: bỏ trống để dùng model nhúng sẵn trong binary.
 # Có thể trỏ tới file ngoài nếu muốn thử bản int4 hoặc ngôn ngữ khác của KittenTTS 2 Nano.
 # model_path =
@@ -45,3 +50,9 @@ trim_silence = true
 
 # Mức log (0..5), log luôn ghi ra stderr (hoặc debug file khi bật DEBUG ON).
 log_level = 2
+
+# Custom rule riêng cho sd_kitten (áp dụng thêm sau file tts_rules.conf dùng chung):
+# [rules]
+# k8s = Kubernetes
+# *-> = to
+# re:\bPR#(\d+)\b = pull request $1

@@ -4,10 +4,14 @@
 //! CPU backends, embedded BF16/F32 safetensors or GGUF weights, and both Kyutai KV-cache voice
 //! states and `xn-ptts` voice embeddings.
 
+use crate::kitten_g2p::normalize_english_text;
+use crate::pocket_config::PocketNormalizeMode;
 use crate::pocket_text::{
     prepare_text_prompt, split_into_best_sentences, PocketTextOptions, PocketTextTokenizer,
 };
+use crate::text_rules::CustomRules;
 use ptts::flow_lm::{FlowLMState, FlowType, StepInput};
+use ptts::preprocess::{Normalize as PttsNormalize, Rules as PttsRules};
 use ptts::transformer::{LayerAttentionState, StreamingMHAState, StreamingTransformerState};
 use ptts::tts_model::{TTSConfig, TTSModel, TTSState};
 use rand::SeedableRng;
@@ -565,13 +569,35 @@ fn load_vb(source: WeightsSource<'_>) -> Result<xn::nn::VB<xn::CpuDevice>, Strin
     }
 }
 
-/// Runtime synthesis hyperparameters.
-#[derive(Clone, Copy, Debug)]
+/// Runtime synthesis hyperparameters and text normalization policy.
+#[derive(Clone, Debug)]
 pub struct ModelLoadParams {
     pub temperature: Option<f32>,
     pub eos_threshold: Option<f32>,
     pub noise_clamp: Option<f32>,
     pub seed: u64,
+    pub normalize: PocketNormalizeMode,
+    pub normalize_rules: PttsRules,
+    pub custom_rules: CustomRules,
+}
+
+/// Normalize text for Pocket TTS using pre-rules -> built-in normalizer (`ptts::preprocess` or `kitten`) -> post-rules.
+pub fn normalize_for_pocket(
+    text: &str,
+    mode: PocketNormalizeMode,
+    ptts_rules: PttsRules,
+    custom_rules: &CustomRules,
+) -> String {
+    let pre = custom_rules.apply_pre(text);
+    let mid = match mode {
+        PocketNormalizeMode::Ptts(lang) => PttsNormalize::for_lang(lang)
+            .with_rules(ptts_rules)
+            .apply(&pre)
+            .into_owned(),
+        PocketNormalizeMode::Kitten => normalize_english_text(&pre),
+        PocketNormalizeMode::Off => pre,
+    };
+    custom_rules.apply_post(&mid)
 }
 
 /// Error returned by streaming generation callback.
@@ -601,6 +627,9 @@ pub struct PocketModel<Q: CpuBackend> {
     model: TTSModel<Q>,
     tokenizer: Arc<PocketTokenizer>,
     text_options: PocketTextOptions,
+    normalize_mode: PocketNormalizeMode,
+    normalize_rules: PttsRules,
+    custom_rules: CustomRules,
     rng: Mutex<NoiseRng>,
     num_layers: usize,
     num_kv_heads: usize,
@@ -645,6 +674,9 @@ impl<Q: CpuBackend> PocketModel<Q> {
             model,
             tokenizer,
             text_options,
+            normalize_mode: params.normalize,
+            normalize_rules: params.normalize_rules,
+            custom_rules: params.custom_rules,
             rng: Mutex::new(rng),
             voice_cache: Mutex::new(HashMap::new()),
         })
@@ -788,11 +820,21 @@ impl<Q: CpuBackend> PocketModel<Q> {
         is_cancelled: &(dyn Fn() -> bool + Sync),
         on_chunk: &mut (dyn FnMut(&[f32]) -> Result<(), StreamError> + Send),
     ) -> Result<(), StreamError> {
+        let normalized = normalize_for_pocket(
+            text,
+            self.normalize_mode,
+            self.normalize_rules,
+            &self.custom_rules,
+        );
+        if normalized.trim().is_empty() {
+            return Ok(());
+        }
+
         let frames_after_eos =
             frames_after_eos.or(self.yaml_cfg.model_recommended_frames_after_eos);
         let chunks = split_into_best_sentences(
             self.tokenizer.as_ref(),
-            text,
+            &normalized,
             max_tokens,
             &self.text_options,
         )
@@ -1227,5 +1269,52 @@ mod tests {
         assert_eq!(ptts_cfg.flow_lm.lut_rank, Some(64));
         assert_eq!(ptts_cfg.flow_lm.z_dim, Some(64));
         assert_eq!(ptts_cfg.speaker_mimi.as_ref().unwrap().mimi.dimension, 512);
+    }
+
+    #[test]
+    fn pocket_normalization_applies_ptts_all_and_custom_rules() {
+        let rules = CustomRules::parse(
+            r#"
+            k8s = Kubernetes
+            re:\bPR#(\d+)\b = pull request $1
+            "#,
+        )
+        .unwrap();
+        let out = normalize_for_pocket(
+            "Deploy k8s PR#42 at 3:45pm for $12.50 🚀",
+            PocketNormalizeMode::Ptts(ptts::preprocess::Lang::En),
+            PttsRules::ALL,
+            &rules,
+        );
+        assert!(out.contains("Kubernetes"), "expected Kubernetes in {:?}", out);
+        assert!(
+            out.contains("pull request 42"),
+            "expected custom regex expansion in {:?}",
+            out
+        );
+        assert!(
+            out.contains("3-45 PM"),
+            "expected ptts time normalization in {:?}",
+            out
+        );
+        assert!(
+            out.contains("12 dollars and 50 cents"),
+            "expected ptts currency normalization in {:?}",
+            out
+        );
+        assert!(!out.contains('🚀'), "expected emoji removed in {:?}", out);
+
+        // Also verify `normalize = kitten` mode shares the same custom rules.
+        let out_kitten = normalize_for_pocket(
+            "Deploy k8s PR#42 for $12.50",
+            PocketNormalizeMode::Kitten,
+            PttsRules::ALL,
+            &rules,
+        );
+        assert!(
+            out_kitten.contains("Kubernetes") && out_kitten.contains("forty-two"),
+            "unexpected kitten-mode output: {:?}",
+            out_kitten
+        );
     }
 }

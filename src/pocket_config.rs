@@ -1,11 +1,23 @@
 use crate::config::AudioPlayerKind;
+use ptts::preprocess::{Lang as PttsLang, Rules as PttsRules};
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+/// Built-in text normalization mode for `sd_pocket`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PocketNormalizeMode {
+    /// Use `ptts::preprocess` (Kyutai/Gradium native multilingual normalizer).
+    Ptts(PttsLang),
+    /// Reuse `sd_kitten`'s English screen-reader normalizer (`kitten_g2p::normalize_english_text`).
+    Kitten,
+    /// Disable built-in normalization (only YAML `replace_characters` and custom rules apply).
+    Off,
+}
+
 #[derive(Clone, Debug)]
 pub struct PocketConfig {
-    /// Default voice name (case-insensitive, e.g. `Alba`, `Marius`, `Cosette`).
+    /// Default voice name (case-insensitive, e.g. `Alba`, `Marius`, `Caro_Davy`).
     pub default_voice: String,
     /// Use int8 quantization (`Q8_0`) for FlowLM linear layers on CPU.
     pub quantize: bool,
@@ -15,6 +27,16 @@ pub struct PocketConfig {
     pub speed: f32,
     /// Map Speech Dispatcher `rate` (`-100..=100`) to playback speed via WSOLA time-stretching.
     pub use_rate: bool,
+    /// Built-in text normalizer (`en` | `fr` | `de` | `es` | `pt` | `kitten` | `off`). Default: `en`.
+    pub normalize: PocketNormalizeMode,
+    /// Rewrite rules for `ptts::preprocess` (`all` | `default` | `none` | comma-separated). Default: `all`.
+    pub normalize_rules: PttsRules,
+    /// Optional path to shared custom rules file (`None` = auto-discover `tts_rules.conf`).
+    pub custom_rules_path: Option<PathBuf>,
+    /// Set `true` when `custom_rules_path = none|off` to skip auto-discovering `tts_rules.conf`.
+    pub disable_default_custom_rules: bool,
+    /// Inline replacement rules parsed from `[rules]` in `pocket.conf`.
+    pub inline_rules: Vec<String>,
     /// Optional sampling temperature override (`None` = model config default, `0.3` for 7M REFL).
     pub temperature: Option<f32>,
     /// Optional EOS threshold override (`None` = model config default, `-1.0` for 7M REFL).
@@ -55,6 +77,11 @@ impl Default for PocketConfig {
             threads: 0,
             speed: 1.0,
             use_rate: true,
+            normalize: PocketNormalizeMode::Ptts(PttsLang::En),
+            normalize_rules: PttsRules::ALL,
+            custom_rules_path: None,
+            disable_default_custom_rules: false,
+            inline_rules: Vec::new(),
             temperature: None,
             eos_threshold: None,
             noise_clamp: None,
@@ -124,10 +151,20 @@ impl PocketConfig {
 
     pub fn parse(content: &str) -> Self {
         let mut cfg = Self::default();
+        let mut in_rules_section = false;
 
         for raw_line in content.lines() {
             let line = strip_comment(raw_line).trim();
-            if line.is_empty() || (line.starts_with('[') && line.ends_with(']')) {
+            if line.is_empty() {
+                continue;
+            }
+            if line.starts_with('[') && line.ends_with(']') {
+                let sec = line[1..line.len() - 1].trim().to_ascii_lowercase();
+                in_rules_section = sec == "rules";
+                continue;
+            }
+            if in_rules_section {
+                cfg.inline_rules.push(line.to_string());
                 continue;
             }
             let Some((raw_key, raw_val)) = line.split_once('=') else {
@@ -162,6 +199,39 @@ impl PocketConfig {
                 "use_rate" | "send_speed" => {
                     if let Some(b) = parse_bool(val) {
                         cfg.use_rate = b;
+                    }
+                }
+                "normalize" | "text_normalize" => {
+                    match val.to_ascii_lowercase().as_str() {
+                        "off" | "none" | "false" | "0" => {
+                            cfg.normalize = PocketNormalizeMode::Off;
+                        }
+                        "kitten" => {
+                            cfg.normalize = PocketNormalizeMode::Kitten;
+                        }
+                        "on" | "true" | "1" | "ptts" | "en" | "english" => {
+                            cfg.normalize = PocketNormalizeMode::Ptts(PttsLang::En);
+                        }
+                        other => {
+                            if let Ok(lang) = other.parse::<PttsLang>() {
+                                cfg.normalize = PocketNormalizeMode::Ptts(lang);
+                            }
+                        }
+                    }
+                }
+                "normalize_rules" | "rewrites" => {
+                    if let Ok(rules) = val.parse::<PttsRules>() {
+                        cfg.normalize_rules = rules;
+                    }
+                }
+                "custom_rules_path" | "rules_path" => {
+                    let lower = val.to_ascii_lowercase();
+                    if matches!(lower.as_str(), "none" | "off" | "false") {
+                        cfg.custom_rules_path = None;
+                        cfg.disable_default_custom_rules = true;
+                    } else {
+                        cfg.custom_rules_path = non_empty_path(val);
+                        cfg.disable_default_custom_rules = false;
                     }
                 }
                 "temperature" | "temp" => {
@@ -305,6 +375,8 @@ mod tests {
             threads = 4
             speed = 1.2
             use_rate = true
+            normalize = en
+            normalize_rules = default
             temperature = 0.25
             eos_threshold = -1.5
             noise_clamp = 2.0
@@ -316,6 +388,10 @@ mod tests {
             audio_idle_timeout_ms = 3000
             trim_silence = false
             log_level = 4
+
+            [rules]
+            k8s = Kubernetes
+            *-> = to
             "#,
         );
         assert_eq!(cfg.default_voice, "Marius");
@@ -323,6 +399,9 @@ mod tests {
         assert_eq!(cfg.threads, 4);
         assert!((cfg.speed - 1.2).abs() < 1e-6);
         assert!(cfg.use_rate);
+        assert_eq!(cfg.normalize, PocketNormalizeMode::Ptts(PttsLang::En));
+        assert_eq!(cfg.normalize_rules, PttsRules::DEFAULT);
+        assert_eq!(cfg.inline_rules, vec!["k8s = Kubernetes", "*-> = to"]);
         assert_eq!(cfg.temperature, Some(0.25));
         assert_eq!(cfg.eos_threshold, Some(-1.5));
         assert_eq!(cfg.noise_clamp, Some(2.0));

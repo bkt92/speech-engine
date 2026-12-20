@@ -25,7 +25,20 @@ A suite of native Rust output modules for **Speech Dispatcher (0.12+)**, shippin
   - Female (10): `Alba`, `Caro_Davy`, `Anna`, `Vera`, `Fantine`, `Eponine`, `Azelma`, `Mary`, `Jane`, `Eve`
   - Male (9): `Marius`, `Javert`, `Bill_Boerst`, `Peter_Yearsley`, `Stuart_Bell`, `Charles`, `Paul`, `George`, `Michael`
 - **Drop-in `espeak-ng` replacement**: maps Speech Dispatcher `voice_type` (`FEMALE1..3`, `CHILD_FEMALE`, `MALE1..3`, `CHILD_MALE`), supports `rate` (`-100..100`) via pitch-preserving streaming WSOLA time-stretching, and cancels mid-sentence on `STOP`/`PAUSE`.
-- **Configurable via `pocket.conf`**: toggle `quantize = true/false`, tune `temperature`, `eos_threshold`, `threads`, or override `config_path` / `model_path` / `tokenizer_path` / `voices_dir` to run other Pocket TTS variants (`english_7m_2026-10`, `2M`, `18M`) or custom `.safetensors` voices.
+- **Configurable via `pocket.conf`**: toggle `quantize = true/false`, configure built-in text normalization (`normalize = en` with `normalize_rules = all` via `ptts::preprocess` by default, or `kitten` / `off`), tune `temperature`, `eos_threshold`, `threads`, or override `config_path` / `model_path` / `tokenizer_path` / `voices_dir` to run other Pocket TTS variants (`english_7m_2026-10`, `2M`, `18M`) or custom `.safetensors` voices.
+
+## Shared Custom Pronunciation & Normalization Rules (`sd_pocket` & `sd_kitten`)
+
+Both `sd_pocket` and `sd_kitten` automatically load shared custom replacement rules from `~/.config/speech-dispatcher/modules/tts_rules.conf` (and also support inline `[rules]` blocks inside `pocket.conf` / `kitten.conf`):
+
+```ini
+[rules]
+k8s = Kubernetes                        # case-insensitive whole-word match
+=Go = Go language                       # case-sensitive whole-word match
+*-> = to                                # literal substring match
+re:\bPR#(\d+)\b = pull request $1       # regex with capture groups
+post:forty-two = forty two              # run AFTER built-in text normalizer
+```
 
 ## `sd_kitten` (Embedded KittenTTS 2 Nano v2 17M — ONNX CPU)
 
@@ -57,7 +70,8 @@ A suite of native Rust output modules for **Speech Dispatcher (0.12+)**, shippin
 │   ├── wyoming.conf.example   # Multi-server config template for sd_wyoming
 │   ├── openai.conf.example    # Multi-server config template for sd_openai
 │   ├── kitten.conf.example    # Config template for sd_kitten
-│   └── pocket.conf.example    # Config template for sd_pocket
+│   ├── pocket.conf.example    # Config template for sd_pocket
+│   └── tts_rules.conf.example # Shared custom normalization/pronunciation rules (sd_pocket & sd_kitten)
 ├── scripts/
 │   ├── install.sh             # Fetch assets (if missing), build, and install (all | wyoming | openai | kitten | pocket)
 │   ├── fetch_kitten_model.sh  # Download & pack KittenTTS 2 Nano EN assets from Hugging Face
@@ -74,6 +88,7 @@ A suite of native Rust output modules for **Speech Dispatcher (0.12+)**, shippin
 │   ├── pcm.rs                 # Streaming silence trimmer & micro-fade
 │   ├── wav.rs                 # Streaming WAV/PCM demuxer & frame alignment
 │   ├── ssml.rs                # SSML stripping, XML entity decoding, CHAR/KEY normalization
+│   ├── text_rules.rs          # Shared custom pre/post normalization rules (word, literal, regex)
 │   ├── logger.rs              # stderr / debug-file logger
 │   ├── config.rs              # wyoming.conf parser
 │   ├── wyoming.rs             # Wyoming TCP client

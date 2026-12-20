@@ -36,7 +36,20 @@ Bộ native output module viết bằng Rust cho **Speech Dispatcher (0.12+)**, 
   - Nữ (10): `Alba`, `Caro_Davy`, `Anna`, `Vera`, `Fantine`, `Eponine`, `Azelma`, `Mary`, `Jane`, `Eve`
   - Nam (9): `Marius`, `Javert`, `Bill_Boerst`, `Peter_Yearsley`, `Stuart_Bell`, `Charles`, `Paul`, `George`, `Michael`
 - **Tương thích drop-in thay thế `espeak-ng`**: ánh xạ `voice_type` (`FEMALE1..3`, `CHILD_FEMALE`, `MALE1..3`, `CHILD_MALE`), hỗ trợ thay đổi tốc độ `rate` (`-100..100`) qua bộ giãn thời gian WSOLA giữ nguyên cao độ giọng, và cắt dừng `STOP`/`PAUSE` tức thì ngay giữa câu.
-- **Mở rộng dễ dàng qua `pocket.conf`**: chọn `quantize = true/false`, `temperature`, `eos_threshold`, `threads`, hoặc trỏ `model_path` / `config_path` / `voices_dir` ra ngoài để dùng bản `english_7m_2026-10`, `2M`, `18M` hoặc thêm file giọng `.safetensors` tùy thích.
+- **Mở rộng dễ dàng qua `pocket.conf`**: chọn `quantize = true/false`, bật chuẩn hóa văn bản (`normalize = en` + `normalize_rules = all` qua `ptts::preprocess` theo mặc định, hoặc `kitten` / `off`), chỉnh `temperature`, `eos_threshold`, `threads`, hoặc trỏ `model_path` / `config_path` / `voices_dir` ra ngoài để dùng bản `english_7m_2026-10`, `2M`, `18M` hoặc thêm file giọng `.safetensors` tùy thích.
+
+## Custom Rule chuẩn hóa & phát âm dùng chung (`sd_pocket` & `sd_kitten`)
+
+Cả `sd_pocket` lẫn `sd_kitten` đều tự động nạp file rule dùng chung tại `~/.config/speech-dispatcher/modules/tts_rules.conf` (và hỗ trợ thêm mục `[rules]` trực tiếp trong `pocket.conf` / `kitten.conf`):
+
+```ini
+[rules]
+k8s = Kubernetes                        # khớp nguyên từ, không phân biệt hoa thường
+=Go = Go language                       # khớp nguyên từ, phân biệt hoa thường
+*-> = to                                # khớp chuỗi nguyên văn (ký hiệu, toán tử...)
+re:\bPR#(\d+)\b = pull request $1       # regex có hỗ trợ nhóm bắt $1, $2
+post:forty-two = forty two              # chạy SAU bộ chuẩn hóa tích hợp
+```
 
 ## Tính năng riêng của `sd_wyoming` & `sd_openai`
 
@@ -58,7 +71,8 @@ Bộ native output module viết bằng Rust cho **Speech Dispatcher (0.12+)**, 
 │   ├── wyoming.conf.example   # Cấu hình mẫu đa server cho sd_wyoming
 │   ├── openai.conf.example    # Cấu hình mẫu đa server cho sd_openai
 │   ├── kitten.conf.example    # Cấu hình mẫu cho sd_kitten
-│   └── pocket.conf.example    # Cấu hình mẫu cho sd_pocket
+│   ├── pocket.conf.example    # Cấu hình mẫu cho sd_pocket
+│   └── tts_rules.conf.example # Custom rule chuẩn hóa/phát âm dùng chung (sd_pocket & sd_kitten)
 ├── scripts/
 │   ├── install.sh             # Script build và cài đặt (all | wyoming | openai | kitten | pocket)
 │   ├── fetch_kitten_model.sh  # Tải lại bộ assets KittenTTS 2 Nano EN từ Hugging Face
@@ -75,6 +89,7 @@ Bộ native output module viết bằng Rust cho **Speech Dispatcher (0.12+)**, 
 │   ├── pcm.rs                 # Streaming silence trimmer & micro-fade
 │   ├── wav.rs                 # Streaming WAV/PCM demuxer & căn chỉnh frame
 │   ├── ssml.rs                # Lọc SSML, decode XML entities, chuẩn hóa CHAR/KEY
+│   ├── text_rules.rs          # Custom rule chuẩn hóa/phát âm dùng chung (từ, chuỗi, regex)
 │   ├── logger.rs              # Logger ghi stderr / debug file
 │   ├── config.rs              # Parser wyoming.conf
 │   ├── wyoming.rs             # Wyoming TCP client

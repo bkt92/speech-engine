@@ -1,6 +1,6 @@
 [package]
 name = "sd_wyoming"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 authors = ["Bùi Khắc Tú <bkt92>"]
 license = "MIT OR Apache-2.0"
@@ -39,6 +39,7 @@ tokenizers = { version = "0.23.1", default-features = false, features = ["fancy-
 half = "2"
 rand = { version = "0.9", default-features = false, features = ["std", "std_rng"] }
 rand_distr = "0.5"
+regex = "1"
 
 [profile.release]
 opt-level = 3

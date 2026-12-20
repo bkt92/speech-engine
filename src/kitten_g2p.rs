@@ -1,3 +1,4 @@
+use crate::text_rules::CustomRules;
 use flate2::read::GzDecoder;
 use std::collections::HashMap;
 use std::io::Read;
@@ -107,7 +108,17 @@ impl EnglishG2p {
     /// Normalize and phonemize `text`, splitting into low-latency sentence/clause chunks
     /// (each at most `MAX_PHON` symbols) for fast Time-To-First-Byte in readers like Readest.
     pub fn phonemize_streaming_chunks(&self, text: &str) -> Vec<PhonemeChunk> {
-        let normalized = normalize_english_text(text);
+        self.phonemize_streaming_chunks_with_rules(text, &CustomRules::default())
+    }
+
+    /// Normalize (with optional pre/post [`CustomRules`]) and phonemize `text` into streaming chunks.
+    pub fn phonemize_streaming_chunks_with_rules(
+        &self,
+        text: &str,
+        custom_rules: &CustomRules,
+    ) -> Vec<PhonemeChunk> {
+        let pre = custom_rules.apply_pre(text);
+        let normalized = custom_rules.apply_post(&normalize_english_text(&pre));
         if normalized.is_empty() {
             return Vec::new();
         }
@@ -202,6 +213,18 @@ impl EnglishG2p {
     /// Normalize and phonemize `text`, returning just the phoneme chunk strings (each `<= MAX_PHON`).
     pub fn phonemize_chunks(&self, text: &str) -> Vec<String> {
         self.phonemize_streaming_chunks(text)
+            .into_iter()
+            .map(|c| c.phonemes)
+            .collect()
+    }
+
+    /// Normalize (with optional [`CustomRules`]) and phonemize `text`, returning phoneme chunk strings.
+    pub fn phonemize_chunks_with_rules(
+        &self,
+        text: &str,
+        custom_rules: &CustomRules,
+    ) -> Vec<String> {
+        self.phonemize_streaming_chunks_with_rules(text, custom_rules)
             .into_iter()
             .map(|c| c.phonemes)
             .collect()

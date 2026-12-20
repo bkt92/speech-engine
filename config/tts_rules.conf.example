@@ -1,0 +1,31 @@
+# Shared custom text-normalization & pronunciation rules for sd_pocket AND sd_kitten.
+# Copy to: ~/.config/speech-dispatcher/modules/tts_rules.conf
+#
+# Both sd_pocket and sd_kitten automatically load this file on startup (unless
+# `custom_rules_path = none` is set in pocket.conf / kitten.conf).
+# Module-specific `[rules]` in pocket.conf or kitten.conf are appended after these rules.
+#
+# Rule syntax (evaluated top-to-bottom):
+#   word = replacement          Case-insensitive whole-word match (runs BEFORE built-in normalizer)
+#   =Word = replacement         Case-sensitive whole-word match
+#   *literal = replacement      Case-sensitive literal substring match (great for symbols like ->, >=)
+#   ~literal = replacement      Case-insensitive literal substring match
+#   re:pattern = replacement    Regular expression with $1, $2 captures
+#
+# Stage prefix:
+#   By default rules run BEFORE built-in normalization (so `PR#42 -> pull request 42` still gets
+#   `42` expanded to "forty-two"). Prefix with `post:` to run AFTER built-in normalization:
+#   post:word = replacement
+#   post:re:pattern = replacement
+
+[rules]
+# --- Examples (uncomment or add your own) ---
+# k8s = Kubernetes
+# kubectl = cube control
+# PipeWire = pipe wire
+# nvim = Neo vim
+# =Go = Go language
+# *-> = to
+# *=> = maps to
+# re:\bPR#(\d+)\b = pull request $1
+# re:\bv(\d+)\.(\d+)\.(\d+)\b = version $1 point $2 point $3
