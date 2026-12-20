@@ -1,0 +1,141 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}${{ matrix.suffix }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # x86_64 AVX2 + FMA (x86-64-v3 via .cargo/config.toml)
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-22.04
+          # x86_64 SSE4.2 fallback for older CPUs without AVX2
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-22.04
+            suffix: -v2
+            rustflags: '-C target-cpu=x86-64-v2'
+          # ARM64 Linux (NEON)
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-22.04-arm
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}${{ matrix.suffix }}
+
+      - name: Cache downloaded TTS model assets
+        id: cache-assets
+        uses: actions/cache@v4
+        with:
+          path: assets
+          key: tts-assets-${{ hashFiles('scripts/fetch_kitten_model.sh', 'scripts/fetch_pocket_model.sh') }}
+
+      - name: Fetch KittenTTS 2 Nano & Pocket TTS 7M assets
+        if: steps.cache-assets.outputs.cache-hit != 'true'
+        run: |
+          ./scripts/fetch_kitten_model.sh
+          ./scripts/fetch_pocket_model.sh
+
+      - name: Build release binaries
+        env:
+          RUSTFLAGS_OVERRIDE: ${{ matrix.rustflags }}
+        run: |
+          if [ -n "$RUSTFLAGS_OVERRIDE" ]; then
+            export RUSTFLAGS="$RUSTFLAGS_OVERRIDE"
+          fi
+          cargo build --release --locked --target "${{ matrix.target }}"
+
+      - name: Smoke test sd_pocket binary
+        run: |
+          out=$(printf 'INIT\nLIST VOICES\nQUIT\n' | "./target/${{ matrix.target }}/release/sd_pocket")
+          echo "$out"
+          echo "$out" | grep -q "299-sd_pocket initialized (19 voices from 1/1 servers)"
+          echo "$out" | grep -q "200 OK VOICE LIST SENT"
+          echo "$out" | grep -q "210 OK QUIT"
+
+      - name: Package release archive
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if [[ "$tag" != v* ]]; then
+            version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+            tag="v${version}"
+          fi
+          pkg="speech-engine-${tag}-${{ matrix.target }}${{ matrix.suffix }}"
+          mkdir -p "dist/${pkg}/config"
+          cp \
+            "target/${{ matrix.target }}/release/sd_wyoming" \
+            "target/${{ matrix.target }}/release/sd_openai" \
+            "target/${{ matrix.target }}/release/sd_kitten" \
+            "target/${{ matrix.target }}/release/sd_pocket" \
+            "dist/${pkg}/"
+          cp config/*.conf.example "dist/${pkg}/config/"
+          cp LICENSE-MIT LICENSE-APACHE THIRD_PARTY_NOTICES.md README.md README.vi.md "dist/${pkg}/"
+          tar -C dist -czf "dist/${pkg}.tar.gz" "${pkg}"
+          rm -rf "dist/${pkg}"
+          ls -lh dist/
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: speech-engine-${{ matrix.target }}${{ matrix.suffix }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          cd dist
+          sha256sum *.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" *.tar.gz SHA256SUMS --clobber
+          else
+            gh release create "$tag" *.tar.gz SHA256SUMS \
+              --title "speech-engine ${tag}" \
+              --generate-notes
+          fi
