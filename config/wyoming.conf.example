@@ -1,0 +1,47 @@
+# Cấu hình module sd_wyoming cho Speech Dispatcher
+# Sao chép file này tới: ~/.config/speech-dispatcher/modules/wyoming.conf
+#
+# Định dạng server: <tên_server> = <host_hoặc_ip>:<port>
+# Thứ tự khai báo chính là thứ tự ưu tiên khi failover nếu nhiều server có cùng giọng đọc.
+
+home_lan = 192.168.1.50:10200
+local_laptop = 127.0.0.1:10200
+
+# --- Tùy chọn nâng cao (có thể bỏ qua để dùng mặc định) ---
+
+# Lọc ngôn ngữ khi pull danh sách giọng từ Wyoming server (tránh danh sách quá dài).
+# Bỏ comment để chỉ giữ tiếng Việt và tiếng Anh:
+# language_filter = vi, en
+
+# Chỉ lấy các giọng đã được cài sẵn (installed = true) trên server Wyoming (mặc định: true).
+# only_installed = true
+
+# Cách hiển thị tên giọng trong LIST VOICES:
+#   failover  (mặc định): gộp giọng trùng tên thành 1 mục, tự động failover theo thứ tự server.
+#                         Vẫn hỗ trợ chọn đích danh dạng "home_lan:vi_VN-banmai-medium".
+#   duplicate           : hiển thị tên gốc (failover) + thêm "server:voice" cho các giọng trùng.
+#   always              : luôn hiển thị dạng "server:voice".
+# prefix_mode = failover
+
+# Giọng mặc định khi client không chỉ định synthesis_voice:
+# default_voice = vi_VN-banmai-medium
+
+# Timeout kết nối / pull giọng / tổng hợp âm thanh (ms):
+# connect_timeout_ms = 800
+# describe_timeout_ms = 2000
+# synthesis_timeout_ms = 30000
+
+# Trình phát âm thanh: auto | pw-play | paplay | aplay (mặc định: auto)
+# audio_player = auto
+
+# Bộ đệm trước (ms) để tránh underrun/nổ tiếng khi stream (mặc định: 150)
+# prebuffer_ms = 150
+
+# Giữ tiến trình pw-play sống giữa các câu liên tiếp (ms, mặc định: 5000; đặt 0 để tắt)
+# audio_idle_timeout_ms = 5000
+
+# Tự động cắt khoảng lặng thừa ở đầu/cuối mỗi câu (mặc định: true)
+# trim_silence = true
+
+# Mức log ra stderr (0=tắt, 1=lỗi, 2=cảnh báo, 3=thông tin, 4=debug, 5=trace)
+# log_level = 2

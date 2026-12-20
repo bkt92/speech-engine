@@ -1,0 +1,59 @@
+# Speech Dispatcher native module config for sd_pocket (Embedded Kyutai Pocket TTS 7M REFL)
+# Copy to ~/.config/speech-dispatcher/modules/pocket.conf
+#
+# Hoạt động hoàn toàn offline bằng thuần Rust (xn-ptts), không cần Python, không cần
+# ONNX Runtime, không cần espeak-ng, không cần file model rời (model 6.9M REFL BF16,
+# tokenizer và 19 giọng đọc tiếng Anh 24 kHz CC0/CC-BY-4.0 đã được nhúng sẵn trong binary).
+
+[options]
+# Giọng mặc định khi ứng dụng không chỉ định synthesis_voice hoặc voice_type.
+# 19 giọng tiếng Anh có sẵn (100% CC0 / CC BY 4.0, không phân biệt hoa thường):
+#   Nữ : Alba, Caro_Davy, Anna, Vera, Fantine, Eponine, Azelma, Mary, Jane, Eve
+#   Nam: Marius, Javert, Bill_Boerst, Peter_Yearsley, Stuart_Bell, Charles, Paul, George, Michael
+#
+# Ánh xạ voice_type chuẩn của Speech Dispatcher (thay thế trực tiếp espeak-ng):
+#   FEMALE1 -> Alba,   FEMALE2 -> Caro_Davy, FEMALE3 -> Fantine, CHILD_FEMALE -> Anna
+#   MALE1   -> Marius, MALE2   -> Javert,    MALE3   -> Charles, CHILD_MALE   -> Bill_Boerst
+default_voice = Alba
+
+# Lượng tử hóa int8 (Q8_0) cho FlowLM trên CPU (true = nhẹ RAM & nhanh trên CPU AVX2, false = f32).
+quantize = true
+
+# Số luồng CPU cho phép tính tensor (0 = tự động, giới hạn tối đa 4 luồng theo khuyến nghị Kyutai).
+threads = 0
+
+# Tốc độ đọc cơ bản (0.5 .. 2.0, mặc định 1.0). Khi != 1.0 sẽ dùng WSOLA giữ cao độ tự nhiên.
+speed = 1.0
+
+# Ánh xạ tham số `rate` (-100..100) của Speech Dispatcher sang tốc độ phát (WSOLA).
+use_rate = true
+
+# Tham số sinh âm thanh nâng cao của Pocket TTS 7M (để trống = dùng chuẩn của model YAML).
+# temperature = 0.3
+# eos_threshold = -1.0
+# noise_clamp =
+# frames_after_eos =
+max_tokens = 50
+seed = 42
+
+# Tùy chọn nâng cao: bỏ trống để dùng model 7M REFL & 10 giọng nhúng sẵn trong binary.
+# Có thể trỏ ra file ngoài nếu muốn thử bản english_7m_2026-10, 2M, 18M, hoặc thêm giọng .safetensors.
+# config_path =
+# model_path =
+# tokenizer_path =
+# voices_dir =
+
+# Bộ phát âm thanh hệ thống: auto | pw-play | paplay | aplay
+audio_player = auto
+
+# Đệm PCM ban đầu trước khi phát (ms). Pocket TTS streaming theo từng frame 80ms -> 0ms cho TTFB tối thiểu.
+prebuffer_ms = 0
+
+# Giữ tiến trình phát âm thanh mở giữa các câu liên tiếp (ms) để tránh tiếng click/pop.
+audio_idle_timeout_ms = 5000
+
+# Cắt khoảng lặng thừa đầu/cuối câu kèm micro-fade 5ms.
+trim_silence = true
+
+# Mức log (0..5), log luôn ghi ra stderr (hoặc debug file khi bật DEBUG ON).
+log_level = 2

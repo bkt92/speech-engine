@@ -1,0 +1,71 @@
+# Cấu hình module sd_openai cho Speech Dispatcher (OpenAI-compatible TTS API)
+# Sao chép file này tới: ~/.config/speech-dispatcher/modules/openai.conf
+#
+# Hỗ trợ đa server (Kokoro-FastAPI, OpenedAI-Speech, Speaches, Edge-TTS-OpenAI,
+# OpenAI chính thức, vLLM-Omni, v.v.). Thứ tự khai báo là thứ tự ưu tiên failover.
+
+# --- Ví dụ 1: Local Kokoro-FastAPI / Speaches (tự pull giọng từ /v1/audio/voices) ---
+[server.local_kokoro]
+base_url = http://127.0.0.1:8880/v1
+model = kokoro
+response_format = pcm
+pcm_sample_rate = 24000
+# voices_path = /audio/voices
+# default_language = en
+
+# --- Ví dụ 2: Server LAN tự host (trả về WAV hoặc tự khai báo danh sách giọng) ---
+[server.home_tts]
+base_url = http://192.168.1.50:8000/v1
+model = tts-1
+response_format = wav
+default_language = vi
+# voices = vi_VN-banmai-medium, vi_VN-ngochuyen-medium
+# api_key = env:LOCAL_TTS_API_KEY
+
+# --- Ví dụ 3: OpenAI chính thức (dùng biến môi trường để không lưu key trực tiếp) ---
+# [server.openai]
+# base_url = https://api.openai.com/v1
+# api_key = env:OPENAI_API_KEY
+# model = gpt-4o-mini-tts
+# response_format = pcm
+# pcm_sample_rate = 24000
+# voices = alloy, ash, coral, echo, fable, nova, onyx, sage, shimmer
+# voices_path = none
+# default_language = en
+# instructions = Speak naturally and clearly.
+
+# --- Tùy chọn chung ---
+[options]
+# Lọc ngôn ngữ (bỏ comment để chỉ giữ tiếng Việt & tiếng Anh):
+# language_filter = vi, en
+
+# Cách hiển thị giọng trong LIST VOICES: failover | duplicate | always
+prefix_mode = failover
+
+# Giọng mặc định khi client không chỉ định synthesis_voice:
+# default_voice = vi_VN-banmai-medium
+
+# Gửi tham số `speed` (ánh xạ từ rate -100..100 của Speech Dispatcher -> 0.5..2.0)
+send_speed = true
+
+# Timeout kết nối / pull giọng / tổng hợp âm thanh (ms):
+connect_timeout_ms = 1500
+describe_timeout_ms = 3000
+synthesis_timeout_ms = 30000
+
+# Trình phát âm thanh: auto | pw-play | paplay | aplay
+audio_player = auto
+
+# Bộ đệm trước (jitter buffer, ms) trước khi mở loa để tránh rè/nổ (underrun)
+# khi server stream theo từng đợt. Đặt 0 để phát ngay lập tức, tăng lên 500-1000 nếu mạng/server chậm.
+prebuffer_ms = 500
+
+# Giữ tiến trình pw-play sống giữa các câu liên tiếp (ms) để không bị bật/tắt stream liên tục
+# khi đọc sách (Readest, Orca...). Đặt 0 để đóng pw-play ngay sau mỗi câu.
+audio_idle_timeout_ms = 5000
+
+# Tự động cắt khoảng lặng thừa ở đầu/cuối mỗi câu (kèm fade 5ms chống tiếng tách) để nối câu mượt hơn.
+trim_silence = true
+
+# Mức log ra stderr (0=tắt, 1=lỗi, 2=cảnh báo, 3=thông tin, 4=debug, 5=trace)
+log_level = 2

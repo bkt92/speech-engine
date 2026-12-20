@@ -1,0 +1,11 @@
+# Rust build artifacts
+/target/
+
+# Downloaded model weights & voice embeddings (fetched via scripts/fetch_*_model.sh)
+/assets/
+
+# Local tooling & temporary files
+/.commandcode/
+*.wav
+*.log
+.DS_Store

@@ -1,0 +1,47 @@
+# Speech Dispatcher native module config for sd_kitten (Embedded KittenTTS 2 Nano EN, 17M)
+# Copy to ~/.config/speech-dispatcher/modules/kitten.conf
+#
+# Hoạt động hoàn toàn offline, không cần server, không cần espeak-ng, không cần file model rời
+# (model ONNX int8 17M, 10 giọng đọc tiếng Anh và từ điển G2P đã được nhúng sẵn trong binary).
+
+[options]
+# Giọng mặc định khi ứng dụng không chỉ định synthesis_voice hoặc voice_type.
+# 10 giọng có sẵn (không phân biệt hoa thường):
+#   Nữ : Eleanor, Martha, Serena, Iris, Grace, Edith
+#   Nam: Danny, Max, Otis, Vincent
+#
+# Lưu ý ánh xạ voice_type chuẩn của Speech Dispatcher (khi thay thế espeak-ng):
+#   FEMALE1 -> Eleanor, FEMALE2 -> Serena, FEMALE3 -> Martha, CHILD_FEMALE -> Grace
+#   MALE1   -> Danny,   MALE2   -> Max,    MALE3   -> Otis,   CHILD_MALE   -> Vincent
+default_voice = Eleanor
+
+# Số luồng CPU cho ONNX Runtime (0 = tự động, giới hạn tối đa 4 luồng để nhẹ máy).
+threads = 0
+
+# Tốc độ đọc cơ bản (0.5 .. 2.0, mặc định 1.0).
+speed = 1.0
+
+# Ánh xạ tham số `rate` (-100..100) của Speech Dispatcher sang tốc độ đọc của KittenTTS.
+use_rate = true
+
+# Tùy chọn nâng cao: bỏ trống để dùng model nhúng sẵn trong binary.
+# Có thể trỏ tới file ngoài nếu muốn thử bản int4 hoặc ngôn ngữ khác của KittenTTS 2 Nano.
+# model_path =
+# voices_path =
+# vocab_path =
+# ort_dylib_path = /usr/lib/x86_64-linux-gnu/libonnxruntime.so.1.21
+
+# Bộ phát âm thanh hệ thống: auto | pw-play | paplay | aplay
+audio_player = auto
+
+# Đệm PCM ban đầu trước khi phát (ms). Model chạy nội bộ nên 0ms cho phản hồi tức thì.
+prebuffer_ms = 0
+
+# Giữ tiến trình phát âm thanh mở giữa các câu liên tiếp (ms) để tránh tiếng click/pop.
+audio_idle_timeout_ms = 5000
+
+# Cắt khoảng lặng thừa đầu/cuối câu kèm micro-fade 5ms.
+trim_silence = true
+
+# Mức log (0..5), log luôn ghi ra stderr (hoặc debug file khi bật DEBUG ON).
+log_level = 2
