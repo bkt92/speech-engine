@@ -51,9 +51,28 @@ Non-commercial (`CC BY-NC 4.0`) voices from Expresso (`cosette`) and EARS (`jean
 
 ---
 
-## 4. Core Rust Dependencies & Protocols
+## 4. DongLaoAI — DongLao-TTS (`sd_donglao`)
 
-All Rust crate dependencies declared in `Cargo.toml` (`ort`, `tokenizers`, `ptts`, `xn`, `ureq`, `rustls`, `rustls-native-certs`, `flate2`, `serde`, `serde_json`, `serde_yaml`, `half`, `rand`, `rand_distr`) are distributed under permissive open-source licenses (predominantly MIT, Apache-2.0, and ISC).
+- **Pure-Rust student runtime (`src/donglao_rt/`)**:
+  - Adapted from `rust/src/` in https://github.com/DongLaoAI/donglao-tts (tag `v1.0.4`)
+  - License: **MIT License**
+  - **Modifications**: Removed unused voice-cloning encoder and reference test harness; added `Gguf::from_static` and `Voice::from_npy_bytes` for embedded single-binary operation.
+- **Model weights (`student-q8_0.gguf`) & 14 curated built-in synthetic voice prompts**:
+  - Model upstream: https://huggingface.co/DongLao/DongLao-TTS-v1-q8_0-gguf (rev `c1ee7ccbbcf1e2ae9e91283182537b2b1774d6e1`)
+  - Voices upstream: https://github.com/DongLaoAI/donglao-tts (`src/donglaotts/voices/voices.npz`, rev `8c022f904769549a0ea710f7550abb6fa3faf800`)
+  - **Modifications performed by `scripts/fetch_donglao_model.sh`**: Drops unused `rope_cos` and `rope_sin` tables (2.00 MiB F32; computed on startup in Rust) and quantizes `dec.up0.weight` from `F16` to `Q8_0` (18.00 → 9.56 MiB; ~54–56 dB waveform SNR), shrinking the GGUF from 60.41 MiB to 49.97 MiB while preserving `head.*` and the remaining decoder layers in `F16`.
+  - License: **MIT License** (training datasets: DongLaoAudio-Vi-5000h Apache-2.0, DongLaoAudio-Vi-En-2000h CC BY 4.0, HiFiTTS-2 CC BY 4.0)
+- **Text front end (`sea-g2p` / `sea-g2p-rs` v0.10.0)**:
+  - Upstream: https://github.com/pnnbao97/sea-g2p (tag `v0.10.0`)
+  - License: **Apache License 2.0**
+  - **Modifications performed by `scripts/fetch_donglao_model.sh`**: Strips unused Thai (`SECTION_TH`, `SECTION_TH_FREQ`) and Indonesian (`SECTION_ID`) tables from `sea_g2p.bin` while keeping 100% of Vietnamese + English entries (`merged` + `common`), then compresses the dictionary with gzip (`sea_g2p_vi_en.bin.gz`).
+- **Design acknowledgement**: The thread pool and SIMD GEMV approach in `donglao-tts/rust` credits [VieNeu-TTS-Rust](https://github.com/vuisme/VieNeu-TTS-Rust) (**Apache-2.0**).
+
+---
+
+## 5. Core Rust Dependencies & Protocols
+
+All Rust crate dependencies declared in `Cargo.toml` (`ort`, `tokenizers`, `ptts`, `xn`, `sea-g2p-rs`, `memmap2`, `ureq`, `rustls`, `rustls-native-certs`, `flate2`, `serde`, `serde_json`, `serde_yaml`, `half`, `rand`, `rand_distr`, `regex`) are distributed under permissive open-source licenses (predominantly MIT, Apache-2.0, and ISC).
 
 - **Speech Dispatcher 0.12+ Output Module Protocol**: Implemented independently in Rust against the public protocol specification (`src/protocol.rs`); no GPL code from `speech-dispatcher` is copied.
 - **Wyoming Protocol**: Implemented independently in Rust against the public Rhasspy / Open Home Foundation Wyoming JSONL+TCP wire format (`src/wyoming.rs`).

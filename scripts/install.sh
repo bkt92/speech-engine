@@ -9,32 +9,43 @@ INSTALL_WYOMING=1
 INSTALL_OPENAI=1
 INSTALL_KITTEN=1
 INSTALL_POCKET=1
+INSTALL_DONGLAO=1
 
 case "${1:-all}" in
     --wyoming|wyoming)
         INSTALL_OPENAI=0
         INSTALL_KITTEN=0
         INSTALL_POCKET=0
+        INSTALL_DONGLAO=0
         ;;
     --openai|openai)
         INSTALL_WYOMING=0
         INSTALL_KITTEN=0
         INSTALL_POCKET=0
+        INSTALL_DONGLAO=0
         ;;
     --kitten|kitten)
         INSTALL_WYOMING=0
         INSTALL_OPENAI=0
         INSTALL_POCKET=0
+        INSTALL_DONGLAO=0
         ;;
     --pocket|pocket)
         INSTALL_WYOMING=0
         INSTALL_OPENAI=0
         INSTALL_KITTEN=0
+        INSTALL_DONGLAO=0
+        ;;
+    --donglao|donglao)
+        INSTALL_WYOMING=0
+        INSTALL_OPENAI=0
+        INSTALL_KITTEN=0
+        INSTALL_POCKET=0
         ;;
     --all|all|"")
         ;;
     *)
-        echo "Usage: $0 [all|wyoming|openai|kitten|pocket]" >&2
+        echo "Usage: $0 [all|wyoming|openai|kitten|pocket|donglao]" >&2
         exit 1
         ;;
 esac
@@ -60,6 +71,13 @@ if [[ "$INSTALL_POCKET" -eq 1 ]]; then
     fi
     BUILD_BINS+=(--bin sd_pocket)
 fi
+if [[ "$INSTALL_DONGLAO" -eq 1 ]]; then
+    if [[ ! -f "$ROOT_DIR/assets/donglao-tts/student-q8_0.gguf" ]]; then
+        echo "[0/3] Fetching DongLao-TTS student-q8_0 + VI/EN assets..."
+        "$ROOT_DIR/scripts/fetch_donglao_model.sh"
+    fi
+    BUILD_BINS+=(--bin sd_donglao)
+fi
 
 echo "[1/3] Building release binaries..."
 cargo build --release --manifest-path "$ROOT_DIR/Cargo.toml" "${BUILD_BINS[@]}"
@@ -78,6 +96,9 @@ if [[ "$INSTALL_KITTEN" -eq 1 ]]; then
 fi
 if [[ "$INSTALL_POCKET" -eq 1 ]]; then
     sudo install -Dm755 "$ROOT_DIR/target/release/sd_pocket" "$MODULE_DIR/sd_pocket"
+fi
+if [[ "$INSTALL_DONGLAO" -eq 1 ]]; then
+    sudo install -Dm755 "$ROOT_DIR/target/release/sd_donglao" "$MODULE_DIR/sd_donglao"
 fi
 
 echo "[3/3] Ensuring user config files exist..."
@@ -121,7 +142,17 @@ if [[ "$INSTALL_POCKET" -eq 1 ]]; then
     fi
 fi
 
-if [[ "$INSTALL_KITTEN" -eq 1 || "$INSTALL_POCKET" -eq 1 ]]; then
+if [[ "$INSTALL_DONGLAO" -eq 1 ]]; then
+    DONGLAO_CONF="$USER_CONF_DIR/modules/donglao.conf"
+    if [[ ! -f "$DONGLAO_CONF" ]]; then
+        cp "$ROOT_DIR/config/donglao.conf.example" "$DONGLAO_CONF"
+        echo "Created $DONGLAO_CONF"
+    else
+        echo "Kept existing $DONGLAO_CONF"
+    fi
+fi
+
+if [[ "$INSTALL_KITTEN" -eq 1 || "$INSTALL_POCKET" -eq 1 || "$INSTALL_DONGLAO" -eq 1 ]]; then
     RULES_CONF="$USER_CONF_DIR/modules/tts_rules.conf"
     if [[ ! -f "$RULES_CONF" ]]; then
         cp "$ROOT_DIR/config/tts_rules.conf.example" "$RULES_CONF"
@@ -139,13 +170,17 @@ Hoàn tất cài đặt! Tiếp theo:
      AddModule "openai"  "sd_openai"  "openai.conf"
      AddModule "kitten"  "sd_kitten"  "kitten.conf"
      AddModule "pocket"  "sd_pocket"  "pocket.conf"
+     AddModule "donglao" "sd_donglao" "donglao.conf"
 
      # Chọn module mặc định (ví dụ dùng pocket hoặc kitten thay thế espeak-ng cho hệ thống):
      DefaultModule pocket
      LanguageDefaultModule "en" "pocket"
+     LanguageDefaultModule "vi" "donglao"
 2. Khởi động lại Speech Dispatcher:
      systemctl --user restart speech-dispatcher
 3. Kiểm tra:
+     spd-say -o donglao -L
+     spd-say -o donglao -l vi "Xin chào! DongLao TTS đang chạy hoàn toàn offline."
      spd-say -o pocket  -L
      spd-say -o pocket  "Hello! Kyutai Pocket TTS 7M is running locally in pure Rust."
      spd-say -o kitten  -L

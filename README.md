@@ -1,21 +1,35 @@
-# Native Speech Dispatcher Output Modules (`sd_wyoming`, `sd_openai`, `sd_kitten` & `sd_pocket`)
+# Native Speech Dispatcher Output Modules (`sd_wyoming`, `sd_openai`, `sd_kitten`, `sd_pocket` & `sd_donglao`)
 
 > **English** | [Tiếng Việt](README.vi.md)
 
-A suite of native Rust output modules for **Speech Dispatcher (0.12+)**, shipping four binaries built on a shared Speech Dispatcher protocol engine and streaming audio playback pipeline:
+A suite of native Rust output modules for **Speech Dispatcher (0.12+)**, shipping five binaries built on a shared Speech Dispatcher protocol engine and streaming audio playback pipeline:
 
 1. **`sd_wyoming`** — Connects directly over TCP to one or more **Wyoming TTS servers** (Piper, NGHI-TTS, etc.).
 2. **`sd_openai`** — Connects over HTTP/HTTPS (pure-Rust `rustls` using the OS CA store via `rustls-native-certs`, supporting custom/internal CAs) to one or more **OpenAI-compatible TTS APIs** (`POST /v1/audio/speech`, including OpenAI, Kokoro-FastAPI, OpenedAI-Speech, Speaches, Edge-TTS-OpenAI, vLLM-Omni, etc.).
 3. **`sd_kitten`** — **Fully offline** TTS module embedding **`KittenML/kitten-tts-2-nano` (17M ONNX int8)**, 10 natural 24 kHz English voices, and a self-contained English G2P engine (124,915-entry CMU-Misaki lexicon + number/date/time/currency/unit normalizer + morphological/LTS fallback) — no server, no Python, no `espeak-ng`, suitable as a drop-in system voice replacement on Linux.
 4. **`sd_pocket`** — **100% pure-Rust offline** TTS module built on `xn-ptts`, embedding **Kyutai Pocket TTS 7M REFL (`english_7m_refl_2026-10`, 6.9M parameters)**, its Rust `tokenizer.json`, and 19 commercial-safe 24 kHz English voices (CC0 / CC BY 4.0) — **no server, no Python, no `espeak-ng`, and not even `libonnxruntime.so`**. True frame-by-frame streaming (80 ms frames) delivers ~10 ms time-to-first-audio and ~22x real-time speed on a laptop CPU.
+5. **`sd_donglao`** — **100% pure-Rust offline Vietnamese + English (code-switching)** TTS module built on the DongLao-TTS student GGUF runtime (`src/donglao_rt/`) and `sea-g2p-rs`, embedding an optimized **`student-q8_0.gguf` (49.97 MiB)**, a stripped VI+EN `sea-g2p` dictionary (`14.43 MiB` gzip, unpacked once to cache for `mmap`), and **14 curated 24 kHz voices (10 Vietnamese across North/South/Central + 4 English, ~193.5 KiB)** — no server, no Python, no C++/ggml, no ONNX Runtime.
 
-## Shared Features Across All 4 Modules
+## Shared Features Across All 5 Modules
 
 - **Full Speech Dispatcher 0.12 protocol support**: `INIT`, `AUDIO`, `LOGLEVEL`, `SET`, `LIST VOICES [lang [variant]]`, `SPEAK`, `CHAR`, `KEY`, `SOUND_ICON`, `STOP`, `PAUSE`, `DEBUG ON/OFF`, `QUIT`.
 - **Instant cancellation (`STOP` / `PAUSE`)**: immediately aborts synthesis/network I/O and terminates the active audio player (`pw-play` / `paplay` / `aplay`), emitting exactly one `703 STOP` or `704 PAUSED` event.
 - **Click-free continuous playback**: keeps `pw-play`/`paplay` alive across consecutive utterances (`audio_idle_timeout_ms`) and trims excessive leading/trailing silence with 5 ms micro-fades (`trim_silence`).
 - **SSML & entity handling**: strips SSML tags (`<speak>`, `<break/>`, etc.) and decodes XML entities (`&amp;`, `&lt;`, `&quot;`, `&#39;`, etc.).
 - **Clean protocol `stdout`**: all diagnostics are written strictly to `stderr` or the custom log file when `DEBUG ON <path>` is enabled.
+
+## `sd_donglao` (Embedded DongLao-TTS v1 — Vietnamese + English, Pure Rust)
+
+- **Self-contained pure-Rust binary (~70 MB)**: powered by the minimal `DongLaoAI/donglao-tts` GGUF CPU runtime (`src/donglao_rt/`, AVX2/AVX-512 runtime dispatch) and `sea-g2p-rs` v0.10.0 — no Python, no C++/ggml, no `libonnxruntime.so`, no `espeak-ng`.
+- **Optimized footprint with zero audible loss**:
+  - `student-q8_0.gguf` trimmed **60.41 MiB → 49.97 MiB (-17.3%)** by dropping unused `rope_cos`/`rope_sin` tables (2.00 MiB F32, computed at startup) and quantizing `dec.up0.weight` `F16 → Q8_0` (18.00 → 9.56 MiB, **53.9–56.0 dB waveform SNR**, correlation `1.000`, **~19.8x real-time** on 4 CPU threads). Flow head (`head.*`) and remaining decoder layers stay in `F16`.
+  - `sea_g2p.bin` stripped of unused Thai and Indonesian tables (**59.92 MiB → 47.77 MiB VI+EN → 14.43 MiB gzip**), extracted once to `~/.cache/speech-dispatcher/sd_donglao/` for `mmap`.
+- **14 curated 24 kHz voices (~193.5 KiB total; every voice supports VI, EN, and code-switching)**:
+  - Vietnamese — North (4): `bich-tinh` (F, default), `anh-tram` (F), `an-hoang` (M), `anh-hien` (M)
+  - Vietnamese — South (4): `an-duyen` (F), `cam-tu` (F), `anh-trung` (M), `hieu-tan` (M)
+  - Vietnamese — Central (2): `ha-ly` (F), `khoi-vi` (M)
+  - English (4): `bella-irwin` (F), `lucy-young` (F), `ethan-vance` (M), `isaac-turner` (M)
+- **Speech Dispatcher drop-in**: language-aware `voice_type` mapping (`FEMALE1..3`, `MALE1..3`, `CHILD_*`), streaming WSOLA speed/rate adjustment, instant mid-sentence `STOP`/`PAUSE` cancellation, shared `tts_rules.conf` support, and `donglao.conf` overrides (`model_path`, `g2p_dict_path`, `voices_dir`).
 
 ## `sd_pocket` (Embedded Kyutai Pocket TTS 7M REFL — Pure Rust)
 
@@ -117,12 +131,14 @@ post:forty-two = forty two              # run AFTER built-in text normalizer
 > ```bash
 > ./scripts/fetch_pocket_model.sh   # Fetch Pocket TTS 7M REFL + 19 English voices (CC0 / CC BY 4.0)
 > ./scripts/fetch_kitten_model.sh   # Fetch KittenTTS 2 Nano EN + CMU-Misaki lexicon
+> ./scripts/fetch_donglao_model.sh  # Fetch & optimize DongLao-TTS q8_0 + VI/EN sea-g2p + 14 voices
 > ```
 
 ### Quick Install (auto-fetches missing models, builds, and installs)
 
 ```bash
-./scripts/install.sh          # Install all 4 modules (wyoming, openai, kitten, pocket)
+./scripts/install.sh          # Install all 5 modules (wyoming, openai, kitten, pocket, donglao)
+./scripts/install.sh donglao  # Install sd_donglao only
 ./scripts/install.sh pocket   # Install sd_pocket only
 ./scripts/install.sh kitten   # Install sd_kitten only
 ./scripts/install.sh wyoming  # Install sd_wyoming only
@@ -134,20 +150,27 @@ post:forty-two = forty two              # run AFTER built-in text normalizer
 ### Register in `~/.config/speech-dispatcher/speechd.conf`
 
 ```conf
+AddModule "donglao" "sd_donglao" "donglao.conf"
 AddModule "pocket"  "sd_pocket"  "pocket.conf"
 AddModule "kitten"  "sd_kitten"  "kitten.conf"
 AddModule "wyoming" "sd_wyoming" "wyoming.conf"
 AddModule "openai"  "sd_openai"  "openai.conf"
 
-# Optional: use Pocket TTS 7M (or kitten) as the default system voice instead of espeak-ng
+# Optional: use Pocket TTS 7M (EN) and DongLao-TTS (VI) as default system voices
 DefaultModule pocket
 LanguageDefaultModule "en" "pocket"
+LanguageDefaultModule "vi" "donglao"
 ```
 
 Restart Speech Dispatcher and test:
 
 ```bash
 systemctl --user restart speech-dispatcher
+
+# Test DongLao-TTS (offline Vietnamese + English, pure Rust)
+spd-say -o donglao -L
+spd-say -o donglao -l vi "Xin chào! DongLao TTS đang chạy hoàn toàn offline."
+spd-say -o donglao -y an-duyen "Xin chào, let's start the meeting at nine."
 
 # Test Pocket TTS 7M REFL (offline, 100% pure Rust)
 spd-say -o pocket -L

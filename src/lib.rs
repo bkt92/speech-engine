@@ -1,6 +1,9 @@
 pub mod audio;
 pub mod backend;
 pub mod config;
+pub mod donglao;
+pub mod donglao_config;
+pub mod donglao_rt;
 pub mod kitten;
 pub mod kitten_config;
 pub mod kitten_g2p;

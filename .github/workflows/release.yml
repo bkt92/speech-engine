@@ -53,13 +53,14 @@ jobs:
         uses: actions/cache@v4
         with:
           path: assets
-          key: tts-assets-${{ hashFiles('scripts/fetch_kitten_model.sh', 'scripts/fetch_pocket_model.sh') }}
+          key: tts-assets-${{ hashFiles('scripts/fetch_kitten_model.sh', 'scripts/fetch_pocket_model.sh', 'scripts/fetch_donglao_model.sh') }}
 
-      - name: Fetch KittenTTS 2 Nano & Pocket TTS 7M assets
+      - name: Fetch KittenTTS 2 Nano, Pocket TTS 7M & DongLao-TTS assets
         if: steps.cache-assets.outputs.cache-hit != 'true'
         run: |
           ./scripts/fetch_kitten_model.sh
           ./scripts/fetch_pocket_model.sh
+          ./scripts/fetch_donglao_model.sh
 
       - name: Build release binaries
         env:
@@ -70,13 +71,18 @@ jobs:
           fi
           cargo build --release --locked --target "${{ matrix.target }}"
 
-      - name: Smoke test sd_pocket binary
+      - name: Smoke test sd_pocket & sd_donglao binaries
         run: |
           out=$(printf 'INIT\nLIST VOICES\nQUIT\n' | "./target/${{ matrix.target }}/release/sd_pocket")
           echo "$out"
           echo "$out" | grep -q "299-sd_pocket initialized (19 voices from 1/1 servers)"
           echo "$out" | grep -q "200 OK VOICE LIST SENT"
           echo "$out" | grep -q "210 OK QUIT"
+          out_dl=$(printf 'INIT\nLIST VOICES\nQUIT\n' | "./target/${{ matrix.target }}/release/sd_donglao")
+          echo "$out_dl"
+          echo "$out_dl" | grep -q "299-sd_donglao initialized (14 voices from 1/1 servers)"
+          echo "$out_dl" | grep -q "200 OK VOICE LIST SENT"
+          echo "$out_dl" | grep -q "210 OK QUIT"
 
       - name: Package release archive
         run: |
@@ -92,6 +98,7 @@ jobs:
             "target/${{ matrix.target }}/release/sd_openai" \
             "target/${{ matrix.target }}/release/sd_kitten" \
             "target/${{ matrix.target }}/release/sd_pocket" \
+            "target/${{ matrix.target }}/release/sd_donglao" \
             "dist/${pkg}/"
           cp config/*.conf.example "dist/${pkg}/config/"
           cp LICENSE-MIT LICENSE-APACHE THIRD_PARTY_NOTICES.md README.md README.vi.md "dist/${pkg}/"

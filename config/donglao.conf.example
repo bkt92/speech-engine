@@ -1,0 +1,70 @@
+# Speech Dispatcher native module config for sd_donglao (Embedded DongLao-TTS v1 q8_0)
+# Copy to ~/.config/speech-dispatcher/modules/donglao.conf
+#
+# Hoạt động hoàn toàn offline bằng thuần Rust (không cần Python, không cần ONNX Runtime,
+# không cần C++/ggml, không cần espeak-ng). Nhúng sẵn model student-q8_0.gguf đã tối ưu (~50 MiB:
+# bỏ bảng rope_cos/rope_sin thừa và lượng tử hóa dec.up0 F16->Q8_0 giữ SNR ~54-56 dB),
+# từ điển sea-g2p đã lọc chỉ giữ tiếng Việt + tiếng Anh (nén ~14.4 MiB, tự giải nén 1 lần
+# vào ~/.cache/speech-dispatcher/sd_donglao/ để mmap) và 14 giọng đọc (~194 KiB).
+
+[options]
+# Giọng mặc định khi ứng dụng không chỉ định synthesis_voice hoặc voice_type.
+# 10 giọng tiếng Việt (hỗ trợ cả song ngữ Việt-Anh trong cùng câu):
+#   Bắc  : bich-tinh (nữ), anh-tram (nữ), an-hoang (nam), anh-hien (nam)
+#   Nam  : an-duyen (nữ),  cam-tu (nữ),   anh-trung (nam), hieu-tan (nam)
+#   Trung: ha-ly (nữ),     khoi-vi (nam)
+# 4 giọng tiếng Anh:
+#   Nữ   : bella-irwin, lucy-young
+#   Nam  : ethan-vance, isaac-turner
+#
+# Ánh xạ voice_type chuẩn của Speech Dispatcher (tự động đổi sang giọng EN khi language=en):
+#   FEMALE1 -> bich-tinh, FEMALE2 -> an-duyen,  FEMALE3 -> ha-ly,   CHILD_FEMALE -> cam-tu
+#   MALE1   -> an-hoang,  MALE2   -> anh-trung, MALE3   -> khoi-vi, CHILD_MALE   -> hieu-tan
+default_voice = bich-tinh
+
+# Tổng số luồng CPU cho streaming (nửa cho LM, nửa cho decoder; 0 = tự động, tối đa 4).
+threads = 0
+
+# Tốc độ đọc cơ bản (0.5 .. 2.0, mặc định 1.0). Khi != 1.0 sẽ dùng WSOLA giữ cao độ.
+speed = 1.0
+
+# Ánh xạ tham số `rate` (-100..100) của Speech Dispatcher sang tốc độ phát (WSOLA).
+use_rate = true
+
+# Độ dài tối đa mỗi đoạn câu (ký tự) trước khi tách tại dấu câu/khoảng trắng.
+max_chars = 180
+
+# Tham số sinh âm thanh nâng cao (để trống = dùng chuẩn trong file GGUF).
+# temperature =
+# eos_threshold =
+# max_seconds =
+seed = 0
+
+# File custom rule dùng chung (tts_rules.conf). Đặt `none` để tắt.
+# custom_rules_path = ~/.config/speech-dispatcher/modules/tts_rules.conf
+
+# Tùy chọn nâng cao: trỏ ra file ngoài nếu muốn dùng student-f16.gguf / student-f32.gguf,
+# từ điển sea_g2p.bin đầy đủ, hoặc thư mục chứa thêm các giọng .npy (trong 655 giọng / clone).
+# model_path =
+# g2p_dict_path =
+# voices_dir =
+
+# Bộ phát âm thanh hệ thống: auto | pw-play | paplay | aplay
+audio_player = auto
+
+# Đệm PCM ban đầu trước khi phát (ms). DongLao-TTS streaming từ frame 80ms đầu tiên.
+prebuffer_ms = 0
+
+# Giữ tiến trình phát âm thanh mở giữa các câu liên tiếp (ms) để tránh tiếng click/pop.
+audio_idle_timeout_ms = 5000
+
+# Cắt khoảng lặng thừa đầu/cuối câu kèm micro-fade 5ms.
+trim_silence = true
+
+# Mức log (0..5), log luôn ghi ra stderr (hoặc debug file khi bật DEBUG ON).
+log_level = 2
+
+# Custom rule riêng cho sd_donglao (áp dụng sau tts_rules.conf dùng chung):
+# [rules]
+# zalo = da lô
+# k8s = kubernetes

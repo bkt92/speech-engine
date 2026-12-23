@@ -1,15 +1,16 @@
-# Native Speech Dispatcher Output Modules (`sd_wyoming`, `sd_openai`, `sd_kitten` & `sd_pocket`)
+# Native Speech Dispatcher Output Modules (`sd_wyoming`, `sd_openai`, `sd_kitten`, `sd_pocket` & `sd_donglao`)
 
 > [English](README.md) | **Tiếng Việt**
 
-Bộ native output module viết bằng Rust cho **Speech Dispatcher (0.12+)**, gồm 4 binary dùng chung lõi giao thức Speech Dispatcher và bộ phát âm thanh streaming:
+Bộ native output module viết bằng Rust cho **Speech Dispatcher (0.12+)**, gồm 5 binary dùng chung lõi giao thức Speech Dispatcher và bộ phát âm thanh streaming:
 
 1. **`sd_wyoming`** — Kết nối TCP trực tiếp tới một hoặc nhiều **Wyoming TTS server** (Piper, NGHI-TTS, v.v.).
 2. **`sd_openai`** — Kết nối HTTP/HTTPS (thuần Rust `rustls` dùng trực tiếp kho chứng chỉ CA của hệ điều hành qua `rustls-native-certs`, tự cập nhật theo OS và hỗ trợ CA nội bộ) tới một hoặc nhiều **OpenAI-compatible TTS API** (`POST /v1/audio/speech`, hỗ trợ OpenAI chính thức, Kokoro-FastAPI, OpenedAI-Speech, Speaches, Edge-TTS-OpenAI, vLLM-Omni, v.v.).
 3. **`sd_kitten`** — Module TTS **offline hoàn toàn, nhúng sẵn model `KittenML/kitten-tts-2-nano` (17M ONNX int8)** cùng 10 giọng đọc tiếng Anh 24 kHz và bộ G2P tiếng Anh tự chứa (từ điển CMU-Misaki 124.915 từ + chuẩn hóa số/ngày/giờ/tiền tệ/đơn vị + quy tắc hình thái/LTS), không cần server, không cần Python, không cần `espeak-ng` — phù hợp thay thế trực tiếp `espeak-ng` làm giọng đọc mặc định cho hệ thống Linux.
 4. **`sd_pocket`** — Module TTS **offline 100% thuần Rust (`xn-ptts`), nhúng sẵn model `Kyutai Pocket TTS 7M REFL` (`english_7m_refl_2026-10`, 6.9M tham số)** cùng tokenizer và 19 giọng đọc tiếng Anh 24 kHz (100% CC0 / CC BY 4.0) — **không cần server, không cần Python, không cần `espeak-ng`, thậm chí không cần `libonnxruntime.so`**. Streaming thực theo từng frame 80 ms cho độ trễ đầu ra ~10 ms (~22x real-time trên CPU laptop).
+5. **`sd_donglao`** — Module TTS **offline 100% thuần Rust cho tiếng Việt + tiếng Anh (code-switching)**, chạy trên runtime GGUF tối giản của `DongLaoAI/donglao-tts` (`src/donglao_rt/`) và `sea-g2p-rs`, nhúng sẵn **`student-q8_0.gguf` đã tối ưu (49.97 MiB)**, từ điển `sea-g2p` đã lọc chỉ giữ Việt + Anh (**14.43 MiB gzip**, tự giải nén 1 lần vào cache để `mmap`) và **14 giọng đọc 24 kHz (10 giọng Việt Bắc/Nam/Trung + 4 giọng Anh, ~193.5 KiB)**.
 
-## Tính năng chung của cả 4 module
+## Tính năng chung của cả 5 module
 
 - **Tương thích đầy đủ giao thức Speech Dispatcher 0.12**: `INIT`, `AUDIO`, `LOGLEVEL`, `SET`, `LIST VOICES [lang [variant]]`, `SPEAK`, `CHAR`, `KEY`, `SOUND_ICON`, `STOP`, `PAUSE`, `DEBUG ON/OFF`, `QUIT`.
 - **Ngắt tiếng tức thì (`STOP` / `PAUSE`)**:
@@ -17,6 +18,19 @@ Bộ native output module viết bằng Rust cho **Speech Dispatcher (0.12+)**, 
 - **Giữ luồng âm thanh mượt mà**: giữ tiến trình `pw-play`/`paplay` sống trong vài giây giữa các câu liên tiếp (`audio_idle_timeout_ms`) và cắt khoảng lặng thừa kèm micro-fade 5 ms (`trim_silence`).
 - **Xử lý SSML chuẩn**: tự bỏ thẻ SSML (`<speak>`, `<break/>`...) và giải mã XML entities (`&amp;`, `&lt;`, `&quot;`, `&#39;`...).
 - **Không rò rỉ log ra `stdout`**: toàn bộ log debug ghi ra `stderr` hoặc file log khi bật `DEBUG ON <path>`.
+
+## Tính năng riêng của `sd_donglao` (DongLao-TTS v1 nhúng sẵn — Tiếng Việt + Tiếng Anh, thuần Rust)
+
+- **1 binary tự chứa thuần Rust (~70 MB)**: không cần Python, không cần C++/ggml, không cần `libonnxruntime.so`, không cần `espeak-ng`. Tự chọn kernel AVX2/AVX-512 lúc chạy.
+- **Tối ưu gọn nhẹ mà vẫn giữ chất lượng**:
+  - `student-q8_0.gguf`: **60.41 MiB → 49.97 MiB (-17.3%)** bằng cách bỏ bảng `rope_cos`/`rope_sin` thừa (2.00 MiB F32, tự tính khi khởi động) và lượng tử hóa `dec.up0.weight` `F16 → Q8_0` (18.00 → 9.56 MiB, giữ **SNR waveform 53.9–56.0 dB**, tương quan `1.000`, tốc độ **~19.8x real-time** trên 4 luồng CPU). Giữ nguyên `head.*` và các lớp decoder nhỏ ở `F16` để tránh suy hao tự hồi quy.
+  - `sea_g2p.bin`: loại bỏ bảng tiếng Thái và Indonesia (**59.92 MiB → 47.77 MiB Việt+Anh → 14.43 MiB gzip**), giữ nguyên 100% từ vựng Việt + Anh, tự giải nén 1 lần vào `~/.cache/speech-dispatcher/sd_donglao/` để `mmap`.
+- **14 giọng đọc 24 kHz tuyển chọn (~193.5 KiB, mọi giọng đều đọc được song ngữ Việt-Anh)**:
+  - Tiếng Việt — Bắc (4): `bich-tinh` (nữ, mặc định), `anh-tram` (nữ), `an-hoang` (nam), `anh-hien` (nam)
+  - Tiếng Việt — Nam (4): `an-duyen` (nữ), `cam-tu` (nữ), `anh-trung` (nam), `hieu-tan` (nam)
+  - Tiếng Việt — Trung (2): `ha-ly` (nữ), `khoi-vi` (nam)
+  - Tiếng Anh (4): `bella-irwin` (nữ), `lucy-young` (nữ), `ethan-vance` (nam), `isaac-turner` (nam)
+- **Tương thích drop-in Speech Dispatcher**: ánh xạ `voice_type` tự động theo ngôn ngữ (`vi`/`en`), điều chỉnh tốc độ `rate` bằng WSOLA giữ cao độ, hủy `STOP`/`PAUSE` tức thì ngay giữa câu, hỗ trợ `tts_rules.conf` dùng chung và tùy chọn ghi đè `model_path` / `g2p_dict_path` / `voices_dir` trong `donglao.conf`.
 
 ## Tính năng riêng của `sd_kitten` (KittenTTS 2 Nano v2 17M nhúng sẵn)
 
@@ -118,12 +132,14 @@ post:forty-two = forty two              # chạy SAU bộ chuẩn hóa tích h�
 > ```bash
 > ./scripts/fetch_pocket_model.sh   # Tải Pocket TTS 7M REFL + 19 giọng tiếng Anh (CC0 / CC BY 4.0)
 > ./scripts/fetch_kitten_model.sh   # Tải KittenTTS 2 Nano EN + từ điển CMU-Misaki
+> ./scripts/fetch_donglao_model.sh  # Tải & tối ưu DongLao-TTS q8_0 + sea-g2p Việt/Anh + 14 giọng
 > ```
 
 ### Cách nhanh (tự tải model nếu thiếu, build và cài đặt)
 
 ```bash
-./scripts/install.sh          # Cài cả sd_wyoming, sd_openai, sd_kitten và sd_pocket
+./scripts/install.sh          # Cài cả 5 module (wyoming, openai, kitten, pocket, donglao)
+./scripts/install.sh donglao  # Chỉ cài sd_donglao
 ./scripts/install.sh pocket   # Chỉ cài sd_pocket
 ./scripts/install.sh kitten   # Chỉ cài sd_kitten
 ./scripts/install.sh wyoming  # Chỉ cài sd_wyoming
@@ -133,20 +149,27 @@ post:forty-two = forty two              # chạy SAU bộ chuẩn hóa tích h�
 ### Đăng ký trong `~/.config/speech-dispatcher/speechd.conf`
 
 ```conf
+AddModule "donglao" "sd_donglao" "donglao.conf"
 AddModule "pocket"  "sd_pocket"  "pocket.conf"
 AddModule "kitten"  "sd_kitten"  "kitten.conf"
 AddModule "wyoming" "sd_wyoming" "wyoming.conf"
 AddModule "openai"  "sd_openai"  "openai.conf"
 
-# Dùng Pocket TTS 7M (hoặc kitten) thay thế espeak-ng làm giọng mặc định của hệ thống:
+# Dùng Pocket TTS 7M (EN) và DongLao-TTS (VI) làm giọng mặc định của hệ thống:
 DefaultModule pocket
 LanguageDefaultModule "en" "pocket"
+LanguageDefaultModule "vi" "donglao"
 ```
 
 Khởi động lại và kiểm tra:
 
 ```bash
 systemctl --user restart speech-dispatcher
+
+# Kiểm tra DongLao-TTS (offline tiếng Việt + tiếng Anh, thuần Rust)
+spd-say -o donglao -L
+spd-say -o donglao -l vi "Xin chào! DongLao TTS đang chạy hoàn toàn offline."
+spd-say -o donglao -y an-duyen "Xin chào, let's start the meeting at nine."
 
 # Kiểm tra Pocket TTS 7M REFL (offline 100% thuần Rust)
 spd-say -o pocket -L

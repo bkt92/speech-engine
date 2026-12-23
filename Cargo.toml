@@ -6,7 +6,7 @@ authors = ["Bùi Khắc Tú <bkt92>"]
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/bkt92/speech-engine"
 readme = "README.md"
-description = "Native Speech Dispatcher output modules for Wyoming TTS, OpenAI-compatible TTS APIs, embedded KittenTTS 2 Nano, and embedded Pocket TTS 7M"
+description = "Native Speech Dispatcher output modules for Wyoming TTS, OpenAI-compatible TTS APIs, embedded KittenTTS 2 Nano, embedded Pocket TTS 7M, and embedded DongLao-TTS"
 
 [[bin]]
 name = "sd_wyoming"
@@ -24,6 +24,10 @@ path = "src/bin/sd_kitten.rs"
 name = "sd_pocket"
 path = "src/bin/sd_pocket.rs"
 
+[[bin]]
+name = "sd_donglao"
+path = "src/bin/sd_donglao.rs"
+
 [dependencies]
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
@@ -40,6 +44,8 @@ half = "2"
 rand = { version = "0.9", default-features = false, features = ["std", "std_rng"] }
 rand_distr = "0.5"
 regex = "1"
+memmap2 = "0.9"
+sea-g2p-rs = { git = "https://github.com/pnnbao97/sea-g2p", tag = "v0.10.0", default-features = false }
 
 [profile.release]
 opt-level = 3

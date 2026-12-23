@@ -690,7 +690,7 @@ fn compute_speed(base_speed: f32, use_rate: bool, sd_rate: i32) -> f32 {
 /// Lightweight streaming WSOLA (Waveform Similarity Overlap-Add) pitch-preserving time-stretcher.
 ///
 /// Used only when playback speed deviates from `1.0` (e.g. Speech Dispatcher `rate != 0`).
-struct StreamingWsola {
+pub(crate) struct StreamingWsola {
     speed: f64,
     win_len: usize,
     syn_hop: usize,
@@ -707,7 +707,7 @@ struct StreamingWsola {
 }
 
 impl StreamingWsola {
-    fn new(sample_rate: usize, speed: f32) -> Self {
+    pub(crate) fn new(sample_rate: usize, speed: f32) -> Self {
         let syn_hop = (sample_rate / 100).max(64); // 10 ms (240 samples @ 24 kHz)
         let win_len = syn_hop * 2; // 20 ms (480 samples) -> 50% Hann COLA = 1.0
         let search_delta = syn_hop / 2; // ±5 ms (120 samples)
@@ -732,14 +732,14 @@ impl StreamingWsola {
         }
     }
 
-    fn process(&mut self, samples: &[f32]) -> Vec<f32> {
+    pub(crate) fn process(&mut self, samples: &[f32]) -> Vec<f32> {
         self.in_buf.extend_from_slice(samples);
         let mut out = Vec::new();
         self.drain_frames(&mut out);
         out
     }
 
-    fn finish(&mut self) -> Vec<f32> {
+    pub(crate) fn finish(&mut self) -> Vec<f32> {
         let mut out = Vec::new();
         // Pad with silence so the last frame can be emitted cleanly.
         let pad = self.win_len + self.search_delta;
