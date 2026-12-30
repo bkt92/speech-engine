@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>speech-engine — Native Rust TTS Modules for Speech Dispatcher</title>
+  <meta name="description" content="Five native Rust output modules for Linux Speech Dispatcher 0.12+: sd_donglao (Vietnamese + English offline), sd_pocket (Kyutai 7M pure Rust), sd_kitten (KittenTTS 2 Nano), sd_openai, and sd_wyoming." />
+  <meta name="theme-color" content="#0d1015" />
+  <meta property="og:title" content="speech-engine — Native Rust Speech Dispatcher Modules" />
+  <meta property="og:description" content="Offline Vietnamese &amp; English neural TTS in single pure-Rust binaries, plus streaming OpenAI &amp; Wyoming backends for Linux Speech Dispatcher 0.12+." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://bkt92.github.io/speech-engine/" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="speech-engine home">
+        <span class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </span>
+        <span class="brand-text">speech-engine</span>
+        <span class="version-pill">v1.2.0</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#modules" data-i18n="nav.modules">Modules</a>
+        <a href="#listen" data-i18n="nav.listen">Nghe thử</a>
+        <a href="#voices" data-i18n="nav.voices">Giọng đọc</a>
+        <a href="#install" data-i18n="nav.install">Cài đặt</a>
+        <a href="#rules" data-i18n="nav.rules">Rules</a>
+        <a href="#architecture" data-i18n="nav.arch">Kiến trúc</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-switch" role="group" aria-label="Language switch">
+          <button type="button" data-lang-btn="vi" class="active">VI</button>
+          <button type="button" data-lang-btn="en">EN</button>
+        </div>
+        <button type="button" id="themeToggle" class="icon-btn" aria-label="Toggle color theme" title="Toggle theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <a class="icon-btn github-btn" href="https://github.com/bkt92/speech-engine" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.17 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.25 2.87.12 3.17.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.82.58A12 12 0 0 0 12 .5z"/></svg>
+        </a>
+        <button type="button" id="mobileMenuBtn" class="icon-btn mobile-only" aria-label="Open menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav id="mobileNav" class="mobile-nav" aria-label="Mobile navigation" hidden>
+      <a href="#modules" data-i18n="nav.modules">Modules</a>
+      <a href="#listen" data-i18n="nav.listen">Nghe thử</a>
+      <a href="#voices" data-i18n="nav.voices">Giọng đọc</a>
+      <a href="#install" data-i18n="nav.install">Cài đặt</a>
+      <a href="#rules" data-i18n="nav.rules">Rules</a>
+      <a href="#architecture" data-i18n="nav.arch">Kiến trúc</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section id="top" class="hero">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="pulse-dot"></span>
+            <span data-i18n="hero.eyebrow">Speech Dispatcher 0.12+ · Rust Native · Linux</span>
+          </div>
+          <h1 data-i18n-html="hero.title">Giọng đọc TTS <span class="accent-gradient">thuần Rust</span> cho hệ thống Linux của bạn.</h1>
+          <p class="hero-lead" data-i18n="hero.lead">
+            Năm native output module dùng chung một lõi giao thức Speech Dispatcher 0.12 và đường ống phát âm thanh streaming. Ba engine offline nhúng sẵn model (tiếng Việt + tiếng Anh song ngữ) và hai engine kết nối server Wyoming / OpenAI-compatible.
+          </p>
+          <div class="hero-cta">
+            <a href="#listen" class="btn btn-primary">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <span data-i18n="hero.ctaListen">Nghe thử giọng thật</span>
+            </a>
+            <a href="#install" class="btn btn-secondary" data-i18n="hero.ctaInstall">Cài đặt nhanh</a>
+            <a href="https://github.com/bkt92/speech-engine/releases/latest" class="btn btn-ghost" target="_blank" rel="noopener noreferrer" data-i18n="hero.ctaRelease">Tải bản v1.2.0 ↗</a>
+          </div>
+          <dl class="hero-stats">
+            <div>
+              <dt>5</dt>
+              <dd data-i18n="stats.modules">native binaries</dd>
+            </div>
+            <div>
+              <dt>43</dt>
+              <dd data-i18n="stats.voices">giọng nhúng sẵn</dd>
+            </div>
+            <div>
+              <dt>~10 ms</dt>
+              <dd data-i18n="stats.ttfb">TTFB (sd_pocket)</dd>
+            </div>
+            <div>
+              <dt>0</dt>
+              <dd data-i18n="stats.deps">Python / espeak-ng</dd>
+            </div>
+          </dl>
+        </div>
+
+        <aside class="hero-console" aria-label="Interactive quick preview">
+          <div class="console-bar">
+            <span class="dot red"></span><span class="dot amber"></span><span class="dot green"></span>
+            <span class="console-title">spd-say — live output preview</span>
+          </div>
+          <div class="console-body">
+            <div class="quick-sample" data-sample-id="donglao-bich-tinh">
+              <button type="button" class="play-circle" data-accent="amber" aria-label="Play bich-tinh sample">
+                <svg class="i-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                <svg class="i-pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+              </button>
+              <div class="qs-meta">
+                <div class="qs-top">
+                  <span class="mod-tag mod-donglao">sd_donglao</span>
+                  <span class="qs-voice">bich-tinh · VI (Bắc)</span>
+                </div>
+                <p class="qs-text">“Xin chào! Đây là giọng Bắc Bích Tĩnh từ mô-đun DongLao TTS…”</p>
+              </div>
+              <div class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+
+            <div class="quick-sample" data-sample-id="donglao-an-duyen">
+              <button type="button" class="play-circle" data-accent="amber" aria-label="Play an-duyen sample">
+                <svg class="i-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                <svg class="i-pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+              </button>
+              <div class="qs-meta">
+                <div class="qs-top">
+                  <span class="mod-tag mod-donglao">sd_donglao</span>
+                  <span class="qs-voice">an-duyen · VI+EN</span>
+                </div>
+                <p class="qs-text">“…Hôm nay let's start the sprint review at nine thirty.”</p>
+              </div>
+              <div class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+
+            <div class="quick-sample" data-sample-id="pocket-alba">
+              <button type="button" class="play-circle" data-accent="teal" aria-label="Play Alba sample">
+                <svg class="i-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                <svg class="i-pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+              </button>
+              <div class="qs-meta">
+                <div class="qs-top">
+                  <span class="mod-tag mod-pocket">sd_pocket</span>
+                  <span class="qs-voice">Alba · EN (7M)</span>
+                </div>
+                <p class="qs-text">“Powered by Kyutai Pocket TTS seven million running in pure Rust…”</p>
+              </div>
+              <div class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+
+            <div class="quick-sample" data-sample-id="kitten-eleanor">
+              <button type="button" class="play-circle" data-accent="coral" aria-label="Play Eleanor sample">
+                <svg class="i-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                <svg class="i-pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+              </button>
+              <div class="qs-meta">
+                <div class="qs-top">
+                  <span class="mod-tag mod-kitten">sd_kitten</span>
+                  <span class="qs-voice">Eleanor · EN (17M)</span>
+                </div>
+                <p class="qs-text">“Everything runs locally on CPU with an embedded English dictionary.”</p>
+              </div>
+              <div class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+
+            <div class="console-cmd">
+              <code><span class="prompt">$</span> spd-say -o donglao -l vi "Xin chào!"</code>
+              <button type="button" class="copy-mini" data-copy='spd-say -o donglao -l vi "Xin chào!"' data-i18n="common.copy">Copy</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Modules -->
+    <section id="modules" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker" data-i18n="modules.kicker">5 Native Output Modules</span>
+          <h2 data-i18n="modules.title">Một bộ công cụ, năm lựa chọn linh hoạt</h2>
+          <p data-i18n="modules.subtitle">Từ offline thuần Rust không cần thư viện ngoài cho đến multi-server failover qua mạng LAN/Cloud.</p>
+        </div>
+
+        <div class="module-grid">
+          <article class="mod-card" style="--accent: var(--c-donglao)">
+            <div class="mod-card-head">
+              <span class="mod-dot"></span>
+              <h3>sd_donglao</h3>
+              <span class="pill-mode" data-i18n="modules.modeOffline">Offline · Thuần Rust</span>
+            </div>
+            <p class="mod-desc" data-i18n="modules.donglao.desc">DongLao-TTS v1 nhúng sẵn cho tiếng Việt (Bắc/Nam/Trung) và tiếng Anh code-switching. Không cần Python, C++/ggml hay ONNX Runtime.</p>
+            <ul class="mod-specs">
+              <li><span data-i18n="spec.binary">Binary</span><strong>~70 MB</strong></li>
+              <li><span data-i18n="spec.model">Model</span><strong>q8_0 GGUF (49.97 MiB)</strong></li>
+              <li><span data-i18n="spec.voices">Giọng</span><strong>14 (10 VI + 4 EN)</strong></li>
+              <li><span data-i18n="spec.runtime">Runtime</span><strong>donglao_rt + sea-g2p</strong></li>
+            </ul>
+          </article>
+
+          <article class="mod-card" style="--accent: var(--c-pocket)">
+            <div class="mod-card-head">
+              <span class="mod-dot"></span>
+              <h3>sd_pocket</h3>
+              <span class="pill-mode" data-i18n="modules.modeOffline">Offline · Thuần Rust</span>
+            </div>
+            <p class="mod-desc" data-i18n="modules.pocket.desc">Kyutai Pocket TTS 7M REFL (6.9M tham số) trên xn-ptts. Streaming từng frame 80 ms cho độ trễ đầu ra ~10 ms và tốc độ ~22x real-time trên CPU.</p>
+            <ul class="mod-specs">
+              <li><span data-i18n="spec.binary">Binary</span><strong>~29 MB</strong></li>
+              <li><span data-i18n="spec.model">Model</span><strong>BF16 6.9M (~13.1 MB)</strong></li>
+              <li><span data-i18n="spec.voices">Giọng</span><strong>19 EN (CC0 / CC BY 4.0)</strong></li>
+              <li><span data-i18n="spec.runtime">Runtime</span><strong>xn-ptts (AVX2 / NEON)</strong></li>
+            </ul>
+          </article>
+
+          <article class="mod-card" style="--accent: var(--c-kitten)">
+            <div class="mod-card-head">
+              <span class="mod-dot"></span>
+              <h3>sd_kitten</h3>
+              <span class="pill-mode" data-i18n="modules.modeOnnx">Offline · ONNX CPU</span>
+            </div>
+            <p class="mod-desc" data-i18n="modules.kitten.desc">KittenTTS 2 Nano 17M ONNX int8 kèm từ điển CMU-Misaki 124.915 từ và chuẩn hóa số/ngày/giờ/tiền tệ tự chứa. Pipeline theo từng câu.</p>
+            <ul class="mod-specs">
+              <li><span data-i18n="spec.binary">Binary</span><strong>~25 MB</strong></li>
+              <li><span data-i18n="spec.model">Model</span><strong>ONNX int8 (17M)</strong></li>
+              <li><span data-i18n="spec.voices">Giọng</span><strong>10 EN (24 kHz)</strong></li>
+              <li><span data-i18n="spec.runtime">Runtime</span><strong>libonnxruntime.so</strong></li>
+            </ul>
+          </article>
+
+          <article class="mod-card" style="--accent: var(--c-openai)">
+            <div class="mod-card-head">
+              <span class="mod-dot"></span>
+              <h3>sd_openai</h3>
+              <span class="pill-mode" data-i18n="modules.modeNet">HTTP/HTTPS · Failover</span>
+            </div>
+            <p class="mod-desc" data-i18n="modules.openai.desc">Kết nối tới OpenAI, Kokoro-FastAPI, OpenedAI-Speech, Speaches, Edge-TTS-OpenAI, vLLM-Omni. Streaming cả PCM lẫn WAV, dùng OS CA qua rustls.</p>
+            <ul class="mod-specs">
+              <li><span data-i18n="spec.binary">Binary</span><strong>~2.4 MB</strong></li>
+              <li><span data-i18n="spec.proto">Giao thức</span><strong>POST /v1/audio/speech</strong></li>
+              <li><span data-i18n="spec.voices">Giọng</span><strong>Auto (/v1/audio/voices)</strong></li>
+              <li><span data-i18n="spec.tls">Bảo mật</span><strong>rustls-native-certs</strong></li>
+            </ul>
+          </article>
+
+          <article class="mod-card" style="--accent: var(--c-wyoming)">
+            <div class="mod-card-head">
+              <span class="mod-dot"></span>
+              <h3>sd_wyoming</h3>
+              <span class="pill-mode" data-i18n="modules.modeTcp">TCP · Failover</span>
+            </div>
+            <p class="mod-desc" data-i18n="modules.wyoming.desc">Kết nối TCP trực tiếp tới một hoặc nhiều Wyoming TTS server (Piper, NGHI-TTS…). Truy vấn giọng song song khi INIT, tự failover theo thứ tự.</p>
+            <ul class="mod-specs">
+              <li><span data-i18n="spec.binary">Binary</span><strong>~731 KB</strong></li>
+              <li><span data-i18n="spec.proto">Giao thức</span><strong>Wyoming JSONL + TCP</strong></li>
+              <li><span data-i18n="spec.routing">Định tuyến</span><strong>server:voice / failover</strong></li>
+              <li><span data-i18n="spec.filter">Lọc giọng</span><strong>language_filter</strong></li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="table-wrap">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th data-i18n="tbl.module">Module</th>
+                <th data-i18n="tbl.lang">Ngôn ngữ</th>
+                <th data-i18n="tbl.size">Kích thước</th>
+                <th data-i18n="tbl.extDeps">Phụ thuộc ngoài</th>
+                <th data-i18n="tbl.rate">Điều chỉnh tốc độ</th>
+                <th data-i18n="tbl.rules">Custom Rules</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="mod-tag mod-donglao">sd_donglao</span></td>
+                <td>VI (Bắc/Nam/Trung) + EN</td>
+                <td><code>70 MB</code></td>
+                <td data-i18n="tbl.libcOnly">Chỉ libc / libm</td>
+                <td>WSOLA</td>
+                <td>✓</td>
+              </tr>
+              <tr>
+                <td><span class="mod-tag mod-pocket">sd_pocket</span></td>
+                <td>EN</td>
+                <td><code>29 MB</code></td>
+                <td data-i18n="tbl.libcOnly">Chỉ libc / libm</td>
+                <td>WSOLA</td>
+                <td>✓</td>
+              </tr>
+              <tr>
+                <td><span class="mod-tag mod-kitten">sd_kitten</span></td>
+                <td>EN</td>
+                <td><code>25 MB</code></td>
+                <td><code>libonnxruntime.so</code></td>
+                <td data-i18n="tbl.nativeSpeed">Native model speed</td>
+                <td>✓</td>
+              </tr>
+              <tr>
+                <td><span class="mod-tag mod-openai">sd_openai</span></td>
+                <td data-i18n="tbl.serverDep">Theo server</td>
+                <td><code>2.4 MB</code></td>
+                <td>HTTP(S) endpoint</td>
+                <td><code>speed</code> param</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><span class="mod-tag mod-wyoming">sd_wyoming</span></td>
+                <td data-i18n="tbl.serverDep">Theo server</td>
+                <td><code>731 KB</code></td>
+                <td>Wyoming TCP server</td>
+                <td data-i18n="tbl.serverSide">Theo server</td>
+                <td>—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Real Audio Demos -->
+    <section id="listen" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker" data-i18n="listen.kicker">Âm thanh thực tế · 24 kHz → MP3 56 kbps</span>
+          <h2 data-i18n="listen.title">Nghe thử trực tiếp từ binary release</h2>
+          <p data-i18n="listen.subtitle">Toàn bộ 11 mẫu âm thanh bên dưới được tổng hợp trực tiếp bởi chính binary release <code>sd_donglao</code>, <code>sd_pocket</code> và <code>sd_kitten</code> trên CPU (chuẩn hóa độ lớn -16 LUFS, không chỉnh sửa).</p>
+        </div>
+
+        <div class="player-shell" aria-label="Audio sample player">
+          <div class="player-now">
+            <button type="button" id="playerPrev" class="ctrl-btn" aria-label="Previous sample">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+            </button>
+            <button type="button" id="playerPlay" class="play-main" aria-label="Play or pause">
+              <svg class="i-play" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <svg class="i-pause" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+            </button>
+            <button type="button" id="playerNext" class="ctrl-btn" aria-label="Next sample">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16 6h2v12h-2zM6 6l8.5 6L6 18z"/></svg>
+            </button>
+
+            <div class="now-info">
+              <div class="now-meta">
+                <span id="nowModule" class="mod-tag mod-donglao">sd_donglao</span>
+                <strong id="nowVoice">bich-tinh</strong>
+                <span id="nowBadge" class="now-badge">VI · Bắc · Nữ</span>
+              </div>
+              <div class="now-transcript" id="nowTranscript"></div>
+              <div class="scrub-row">
+                <span id="timeCur" class="time-label">0:00</span>
+                <input id="seekBar" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek audio position" />
+                <span id="timeDur" class="time-label">0:00</span>
+              </div>
+            </div>
+
+            <button type="button" id="nowCopyCmd" class="btn btn-secondary btn-sm" data-i18n="listen.copyCmd">Copy spd-say</button>
+          </div>
+          <audio id="audioEl" preload="metadata"></audio>
+        </div>
+
+        <div class="filter-bar" role="tablist" aria-label="Filter audio samples">
+          <button type="button" class="chip active" data-sample-filter="all" data-i18n="filter.all">Tất cả (11)</button>
+          <button type="button" class="chip" data-sample-filter="sd_donglao">sd_donglao (5)</button>
+          <button type="button" class="chip" data-sample-filter="sd_pocket">sd_pocket (4)</button>
+          <button type="button" class="chip" data-sample-filter="sd_kitten">sd_kitten (2)</button>
+        </div>
+
+        <div id="sampleGrid" class="sample-grid"></div>
+      </div>
+    </section>
+
+    <!-- Voice Explorer -->
+    <section id="voices" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker" data-i18n="voices.kicker">43 giọng đọc nhúng sẵn</span>
+          <h2 data-i18n="voices.title">Khám phá toàn bộ giọng offline</h2>
+          <p data-i18n="voices.subtitle">Lọc theo module, vùng miền/ngôn ngữ, giới tính, hoặc ánh xạ <code>voice_type</code> của Speech Dispatcher. Tất cả giọng đều có giấy phép rõ ràng (MIT / CC0 / CC BY 4.0 / Apache-2.0).</p>
+        </div>
+
+        <div class="voice-controls">
+          <div class="filter-bar" id="voiceModuleTabs">
+            <button type="button" class="chip active" data-vmod="all" data-i18n="voices.allMods">Tất cả (43)</button>
+            <button type="button" class="chip" data-vmod="sd_donglao">sd_donglao (14)</button>
+            <button type="button" class="chip" data-vmod="sd_pocket">sd_pocket (19)</button>
+            <button type="button" class="chip" data-vmod="sd_kitten">sd_kitten (10)</button>
+          </div>
+          <div class="voice-subfilters">
+            <select id="voiceLangFilter" aria-label="Filter by language or region">
+              <option value="all" data-i18n="voices.allLangs">Mọi ngôn ngữ / vùng</option>
+              <option value="vi-bac" data-i18n="voices.viBac">Tiếng Việt — Bắc</option>
+              <option value="vi-nam" data-i18n="voices.viNam">Tiếng Việt — Nam</option>
+              <option value="vi-trung" data-i18n="voices.viTrung">Tiếng Việt — Trung</option>
+              <option value="en">English</option>
+            </select>
+            <select id="voiceGenderFilter" aria-label="Filter by gender">
+              <option value="all" data-i18n="voices.allGenders">Nam &amp; Nữ</option>
+              <option value="F" data-i18n="voices.female">Nữ</option>
+              <option value="M" data-i18n="voices.male">Nam</option>
+            </select>
+            <input type="search" id="voiceSearch" placeholder="Tìm tên giọng..." data-i18n-placeholder="voices.searchPlaceholder" aria-label="Search voices" />
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="voice-table">
+            <thead>
+              <tr>
+                <th data-i18n="voices.colVoice">Giọng</th>
+                <th data-i18n="voices.colMod">Module</th>
+                <th data-i18n="voices.colLang">Ngôn ngữ / Vùng</th>
+                <th data-i18n="voices.colGender">Giới tính</th>
+                <th data-i18n="voices.colMap">voice_type</th>
+                <th data-i18n="voices.colLicense">Giấy phép</th>
+                <th data-i18n="voices.colAction">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="voiceTableBody"></tbody>
+          </table>
+        </div>
+        <p id="voiceCountNote" class="muted-note"></p>
+      </div>
+    </section>
+
+    <!-- Install & Config Builder -->
+    <section id="install" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker" data-i18n="install.kicker">Trình tạo lệnh &amp; cấu hình</span>
+          <h2 data-i18n="install.title">Cài đặt &amp; đăng ký vào Speech Dispatcher</h2>
+          <p data-i18n="install.subtitle">Chọn module bạn cần, kiến trúc CPU và giọng mặc định — công cụ sẽ sinh sẵn lệnh cài đặt, nội dung <code>speechd.conf</code> và lệnh kiểm thử.</p>
+        </div>
+
+        <div class="builder-grid">
+          <div class="builder-panel">
+            <div class="panel-group">
+              <div class="panel-label" data-i18n="install.method">Phương thức cài đặt</div>
+              <div class="segmented" role="group">
+                <button type="button" class="seg-btn active" data-install-method="source" data-i18n="install.fromSource">Build từ source</button>
+                <button type="button" class="seg-btn" data-install-method="release" data-i18n="install.fromRelease">Tải GitHub Release</button>
+              </div>
+            </div>
+
+            <div class="panel-group" id="archGroup" hidden>
+              <div class="panel-label" data-i18n="install.arch">Kiến trúc CPU</div>
+              <select id="archSelect" aria-label="CPU architecture">
+                <option value="x86_64-unknown-linux-gnu">x86_64 (AVX2 / FMA — x86-64-v3)</option>
+                <option value="x86_64-unknown-linux-gnu-v2">x86_64 (SSE4.2 fallback — x86-64-v2)</option>
+                <option value="aarch64-unknown-linux-gnu">ARM64 Linux (NEON)</option>
+              </select>
+            </div>
+
+            <div class="panel-group">
+              <div class="panel-label" data-i18n="install.pickModules">Chọn module cần cài</div>
+              <div class="check-grid">
+                <label class="check-item"><input type="checkbox" value="donglao" checked /> <span><code>sd_donglao</code> <small>VI+EN</small></span></label>
+                <label class="check-item"><input type="checkbox" value="pocket" checked /> <span><code>sd_pocket</code> <small>EN 7M</small></span></label>
+                <label class="check-item"><input type="checkbox" value="kitten" /> <span><code>sd_kitten</code> <small>EN 17M</small></span></label>
+                <label class="check-item"><input type="checkbox" value="openai" /> <span><code>sd_openai</code> <small>HTTP</small></span></label>
+                <label class="check-item"><input type="checkbox" value="wyoming" /> <span><code>sd_wyoming</code> <small>TCP</small></span></label>
+              </div>
+            </div>
+
+            <div class="panel-row">
+              <div class="panel-group">
+                <label class="panel-label" for="defaultEnSelect" data-i18n="install.defaultEn">Mặc định EN</label>
+                <select id="defaultEnSelect"></select>
+              </div>
+              <div class="panel-group">
+                <label class="panel-label" for="defaultViSelect" data-i18n="install.defaultVi">Mặc định VI</label>
+                <select id="defaultViSelect"></select>
+              </div>
+            </div>
+
+            <p class="panel-hint" data-i18n="install.hint">Lưu ý: trọng số model (~111 MB assets) được tải tự động từ Hugging Face khi chạy install.sh — không commit vào git.</p>
+          </div>
+
+          <div class="builder-outputs">
+            <div class="code-card">
+              <div class="code-head">
+                <span data-i18n="install.outStep1">1. Cài đặt binary</span>
+                <button type="button" class="copy-btn" data-copy-target="cmdInstall" data-i18n="common.copy">Copy</button>
+              </div>
+              <pre><code id="cmdInstall"></code></pre>
+            </div>
+
+            <div class="code-card">
+              <div class="code-head">
+                <span>2. ~/.config/speech-dispatcher/speechd.conf</span>
+                <button type="button" class="copy-btn" data-copy-target="cmdSpeechd" data-i18n="common.copy">Copy</button>
+              </div>
+              <pre><code id="cmdSpeechd"></code></pre>
+            </div>
+
+            <div class="code-card">
+              <div class="code-head">
+                <span data-i18n="install.outStep3">3. Khởi động lại &amp; kiểm thử</span>
+                <button type="button" class="copy-btn" data-copy-target="cmdTest" data-i18n="common.copy">Copy</button>
+              </div>
+              <pre><code id="cmdTest"></code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Custom Rules Playground -->
+    <section id="rules" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker" data-i18n="rules.kicker">Dùng chung cho sd_donglao · sd_pocket · sd_kitten</span>
+          <h2 data-i18n="rules.title">Thử nghiệm cú pháp tts_rules.conf</h2>
+          <p data-i18n="rules.subtitle">Tùy chỉnh cách đọc từ viết tắt, ký hiệu toán tử, regex hoặc hậu xử lý sau bước chuẩn hóa văn bản. Kết quả được mô phỏng trực tiếp trong trình duyệt.</p>
+        </div>
+
+        <div class="rules-grid">
+          <div class="rules-card">
+            <div class="code-head">
+              <span>~/.config/speech-dispatcher/modules/tts_rules.conf</span>
+              <button type="button" id="resetRulesBtn" class="copy-mini" data-i18n="rules.reset">Mặc định</button>
+            </div>
+            <textarea id="rulesEditor" spellcheck="false" rows="10" aria-label="Custom rules editor"></textarea>
+            <div class="syntax-pills">
+              <code>word = rep</code>
+              <code>=Case = rep</code>
+              <code>*lit = rep</code>
+              <code>~ci_lit = rep</code>
+              <code>re:pat = $1</code>
+              <code>post:word = rep</code>
+            </div>
+          </div>
+
+          <div class="rules-card">
+            <div class="code-head">
+              <span data-i18n="rules.inputLabel">Văn bản đầu vào</span>
+              <div class="preset-row">
+                <button type="button" class="copy-mini" data-rule-preset="Fix PR#42 on k8s v1.2.0 -> Go service">Dev</button>
+                <button type="button" class="copy-mini" data-rule-preset="Kiểm tra zalo & kubectl => deploy v2.0.1">VI+EN</button>
+              </div>
+            </div>
+            <textarea id="rulesInput" spellcheck="false" rows="3" aria-label="Sample input text">Fix PR#42 on k8s v1.2.0 -> Go service</textarea>
+            <div class="rules-out-label" data-i18n="rules.outputLabel">Kết quả sau pre-rules → normalizer → post-rules</div>
+            <div id="rulesOutput" class="rules-output"></div>
+            <div id="rulesTrace" class="rules-trace"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture -->
+    <section id="architecture" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker" data-i18n="arch.kicker">Thiết kế hệ thống</span>
+          <h2 data-i18n="arch.title">Một lõi giao thức, năm backend độc lập</h2>
+          <p data-i18n="arch.subtitle">Toàn bộ logic giao thức Speech Dispatcher 0.12, hủy tiếng tức thì và streaming âm thanh dùng chung qua trait <code>TtsBackend</code>.</p>
+        </div>
+
+        <div class="arch-diagram" role="img" aria-label="Architecture diagram showing Linux apps sending text through Speech Dispatcher to shared Rust engine and five TTS backends outputting to PipeWire, PulseAudio, or ALSA">
+          <svg viewBox="0 0 980 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" opacity="0.65"/>
+              </marker>
+            </defs>
+            <!-- Clients -->
+            <g class="diag-box">
+              <rect x="14" y="66" width="150" height="128" rx="12" />
+              <text x="89" y="96" class="diag-title" text-anchor="middle">Linux Clients</text>
+              <text x="89" y="122" class="diag-sub" text-anchor="middle">Orca · Readest</text>
+              <text x="89" y="142" class="diag-sub" text-anchor="middle">Firefox · spd-say</text>
+              <text x="89" y="168" class="diag-mono" text-anchor="middle">libspeechd</text>
+            </g>
+            <!-- Speech Dispatcher -->
+            <g class="diag-box">
+              <rect x="206" y="76" width="156" height="108" rx="12" />
+              <text x="284" y="108" class="diag-title" text-anchor="middle">speech-dispatcher</text>
+              <text x="284" y="132" class="diag-sub" text-anchor="middle">Protocol 0.12+</text>
+              <text x="284" y="156" class="diag-mono" text-anchor="middle">INIT / SPEAK / STOP</text>
+            </g>
+            <!-- Shared Rust Core -->
+            <g class="diag-box diag-core">
+              <rect x="404" y="34" width="214" height="192" rx="12" />
+              <text x="511" y="62" class="diag-title" text-anchor="middle">Shared Rust Core</text>
+              <text x="511" y="88" class="diag-mono" text-anchor="middle">protocol.rs · ssml.rs</text>
+              <text x="511" y="110" class="diag-mono" text-anchor="middle">text_rules.rs</text>
+              <text x="511" y="132" class="diag-mono" text-anchor="middle">wav.rs · pcm.rs (5ms fade)</text>
+              <text x="511" y="154" class="diag-mono" text-anchor="middle">audio.rs (idle keep-alive)</text>
+              <rect x="424" y="172" width="174" height="36" rx="8" class="diag-inner"/>
+              <text x="511" y="195" class="diag-mono-bold" text-anchor="middle">trait TtsBackend</text>
+            </g>
+            <!-- 5 Backends -->
+            <g class="diag-backends">
+              <rect x="660" y="14" width="136" height="38" rx="8" stroke="#f59e0b" />
+              <text x="728" y="38" class="diag-mono" text-anchor="middle">sd_donglao</text>
+              <rect x="660" y="62" width="136" height="38" rx="8" stroke="#2dd4bf" />
+              <text x="728" y="86" class="diag-mono" text-anchor="middle">sd_pocket</text>
+              <rect x="660" y="110" width="136" height="38" rx="8" stroke="#fb7185" />
+              <text x="728" y="134" class="diag-mono" text-anchor="middle">sd_kitten</text>
+              <rect x="660" y="158" width="136" height="38" rx="8" stroke="#38bdf8" />
+              <text x="728" y="182" class="diag-mono" text-anchor="middle">sd_openai</text>
+              <rect x="660" y="206" width="136" height="38" rx="8" stroke="#a78bfa" />
+              <text x="728" y="230" class="diag-mono" text-anchor="middle">sd_wyoming</text>
+            </g>
+            <!-- Audio Sink -->
+            <g class="diag-box">
+              <rect x="838" y="66" width="128" height="128" rx="12" />
+              <text x="902" y="96" class="diag-title" text-anchor="middle">Audio Sink</text>
+              <text x="902" y="122" class="diag-mono" text-anchor="middle">pw-play</text>
+              <text x="902" y="142" class="diag-mono" text-anchor="middle">paplay</text>
+              <text x="902" y="162" class="diag-mono" text-anchor="middle">aplay</text>
+            </g>
+            <!-- Arrows -->
+            <g class="diag-arrows" stroke="currentColor" stroke-width="1.6" opacity="0.7" marker-end="url(#arr)">
+              <line x1="164" y1="130" x2="202" y2="130" />
+              <line x1="362" y1="130" x2="400" y2="130" />
+              <line x1="618" y1="90" x2="656" y2="33" />
+              <line x1="618" y1="110" x2="656" y2="81" />
+              <line x1="618" y1="130" x2="656" y2="129" />
+              <line x1="618" y1="150" x2="656" y2="177" />
+              <line x1="618" y1="170" x2="656" y2="225" />
+              <line x1="796" y1="33" x2="834" y2="96" />
+              <line x1="796" y1="81" x2="834" y2="112" />
+              <line x1="796" y1="129" x2="834" y2="130" />
+              <line x1="796" y1="177" x2="834" y2="148" />
+              <line x1="796" y1="225" x2="834" y2="164" />
+            </g>
+          </svg>
+        </div>
+
+        <div class="feature-trio">
+          <div class="feat-item">
+            <h3 data-i18n="arch.f1t">Hủy tiếng tức thì (STOP / PAUSE)</h3>
+            <p data-i18n="arch.f1d">Ngắt ngay tiến trình tổng hợp / I/O mạng và kill tiến trình phát âm thanh, đảm bảo phát đúng một sự kiện <code>703 STOP</code> hoặc <code>704 PAUSED</code>.</p>
+          </div>
+          <div class="feat-item">
+            <h3 data-i18n="arch.f2t">Phát liên tục không tiếng click</h3>
+            <p data-i18n="arch.f2d">Giữ tiến trình <code>pw-play</code> / <code>paplay</code> sống giữa các câu liên tiếp (<code>audio_idle_timeout_ms</code>) và tự cắt khoảng lặng thừa kèm micro-fade 5 ms.</p>
+          </div>
+          <div class="feat-item">
+            <h3 data-i18n="arch.f3t">SSML sạch &amp; stdout an toàn</h3>
+            <p data-i18n="arch.f3d">Tự bỏ thẻ SSML, giải mã XML entities và ghi toàn bộ log debug ra <code>stderr</code> hoặc file riêng để giao thức trên <code>stdout</code> không bao giờ bị lỗi.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="brand footer-brand">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span>
+          <span class="brand-text">speech-engine</span>
+        </div>
+        <p class="footer-note" data-i18n="footer.license">Mã nguồn Rust theo giấy phép kép MIT OR Apache-2.0 — Copyright © 2026 Bùi Khắc Tú (bkt92). Trọng số model và giọng đọc tuân theo giấy phép gốc của từng tác giả.</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/bkt92/speech-engine" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/bkt92/speech-engine/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/bkt92/speech-engine/blob/main/README.md" target="_blank" rel="noopener noreferrer">README (EN)</a>
+        <a href="https://github.com/bkt92/speech-engine/blob/main/README.vi.md" target="_blank" rel="noopener noreferrer">README (VI)</a>
+        <a href="https://github.com/bkt92/speech-engine/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer">Third-Party Notices</a>
+        <a href="https://github.com/bkt92/speech-engine/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
