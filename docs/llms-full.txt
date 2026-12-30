@@ -1,0 +1,144 @@
+# speech-engine — Full Reference for AI & Search
+
+Repository: https://github.com/bkt92/speech-engine
+Website: https://bkt92.github.io/speech-engine/
+Latest release: v1.2.0 (https://github.com/bkt92/speech-engine/releases/latest)
+License: MIT OR Apache-2.0 (Rust source code, Copyright © 2026 Bùi Khắc Tú / bkt92)
+
+## Overview
+
+`speech-engine` is a suite of five native Rust output modules for **Linux Speech Dispatcher 0.12+** implementing the full protocol (`INIT`, `AUDIO`, `LOGLEVEL`, `SET`, `LIST VOICES [lang [variant]]`, `SPEAK`, `CHAR`, `KEY`, `SOUND_ICON`, `STOP`, `PAUSE`, `DEBUG ON/OFF`, `QUIT`).
+
+Shared engineering features across all five binaries:
+- Instant `STOP` / `PAUSE` cancellation: immediately aborts synthesis/network I/O and terminates the active audio player (`pw-play`, `paplay`, or `aplay`), emitting exactly one `703 STOP` or `704 PAUSED` event.
+- Click-free continuous playback via persistent player keep-alive (`audio_idle_timeout_ms`) and leading/trailing silence trimming with 5 ms micro-fades (`trim_silence`).
+- SSML tag stripping and XML entity decoding (`&amp;`, `&lt;`, `&quot;`, `&#39;`, etc.).
+- Clean protocol `stdout`: all diagnostics go strictly to `stderr` or the `DEBUG ON <path>` log file.
+- Shared custom pronunciation/normalization rules (`~/.config/speech-dispatcher/modules/tts_rules.conf`) for `sd_donglao`, `sd_pocket`, and `sd_kitten`.
+
+## Pre-requisite: Installing Speech Dispatcher on Linux
+
+### Debian / Ubuntu / Linux Mint / Pop!_OS
+```bash
+sudo apt update
+sudo apt install -y speech-dispatcher speech-dispatcher-audio-plugins libspeechd2 pipewire-bin
+```
+
+### Fedora
+```bash
+sudo dnf install -y speech-dispatcher speech-dispatcher-utils pipewire-utils
+```
+Note: on some Fedora x86_64 setups, Speech Dispatcher may look in `/usr/lib64/speech-dispatcher-modules` instead of `/usr/lib/speech-dispatcher-modules` — verify with `speech-dispatcher -h` or check both directories.
+
+### Arch Linux / Manjaro / EndeavourOS
+```bash
+sudo pacman -S --needed speech-dispatcher pipewire
+```
+
+### openSUSE Tumbleweed / Leap
+```bash
+sudo zypper install speech-dispatcher pipewire-tools
+```
+
+### Enable and verify Speech Dispatcher
+```bash
+systemctl --user enable --now speech-dispatcher.socket || systemctl --user enable --now speech-dispatcher
+spd-say --version
+spd-say "Speech Dispatcher is ready."
+```
+Note: You do not need `espeak-ng`, Python, or `pip` to use `sd_donglao` or `sd_pocket`. For `sd_kitten`, install ONNX Runtime (`libonnxruntime.so.1.21` or override `ort_dylib_path` in `kitten.conf`).
+
+## Installing speech-engine
+
+### Option A: Build from source (auto-fetches model weights from Hugging Face)
+```bash
+git clone https://github.com/bkt92/speech-engine.git
+cd speech-engine
+./scripts/install.sh          # all 5 modules
+# or individually: donglao | pocket | kitten | openai | wyoming
+./scripts/install.sh donglao
+./scripts/install.sh pocket
+```
+For older x86_64 CPUs without AVX2, build with `RUSTFLAGS="-C target-cpu=x86-64-v2"`.
+
+### Option B: Prebuilt GitHub Release archives
+Available targets:
+- `x86_64-unknown-linux-gnu` (AVX2/FMA, x86-64-v3)
+- `x86_64-unknown-linux-gnu-v2` (SSE4.2 fallback, x86-64-v2)
+- `aarch64-unknown-linux-gnu` (ARM64 NEON)
+
+### Registering in `~/.config/speech-dispatcher/speechd.conf`
+```conf
+AddModule "donglao" "sd_donglao" "donglao.conf"
+AddModule "pocket"  "sd_pocket"  "pocket.conf"
+AddModule "kitten"  "sd_kitten"  "kitten.conf"
+AddModule "openai"  "sd_openai"  "openai.conf"
+AddModule "wyoming" "sd_wyoming" "wyoming.conf"
+
+DefaultModule pocket
+LanguageDefaultModule "en" "pocket"
+LanguageDefaultModule "vi" "donglao"
+```
+
+Restart and test:
+```bash
+systemctl --user restart speech-dispatcher
+spd-say -o donglao -l vi "Xin chào! DongLao TTS đang chạy hoàn toàn offline."
+spd-say -o donglao -y an-duyen "Xin chào, let's start the meeting at nine."
+spd-say -o pocket "Hello! Kyutai Pocket TTS 7M is now your system voice."
+spd-say -o kitten "Hello! Kitten TTS Nano version 2 is running locally."
+```
+
+## Applications & Workflows Using speech-engine
+
+Any Linux application supporting **Speech Dispatcher (`libspeechd` / `spd-say`)** automatically gains natural offline Vietnamese and English voices without code changes:
+
+- **Orca Screen Reader (GNOME / Linux Accessibility)**: Full desktop screen-reading via Speech Dispatcher. Instant `STOP`/`PAUSE` cancellation keeps navigation responsive.
+- **Readest & Foliate (E-book Readers)**: Read EPUB/PDF books aloud. Persistent `pw-play`/`paplay` keep-alive (`audio_idle_timeout_ms`) and 5 ms micro-fade silence trimming eliminate pops and clicks between sentences.
+- **Firefox & Web Browsers (Web Speech API `speechSynthesis`)**: Websites using `window.speechSynthesis` route through Speech Dispatcher on Linux, automatically exposing `sd_donglao` (VI+EN) and `sd_pocket` (EN).
+- **Calibre E-book Viewer**: Supports Speech Dispatcher output on Linux for hands-free book reading.
+- **Emacs (`speechd-el`) & Neovim / Terminal Workflows**: Keyboard-driven reading and notifications using `spd-say`.
+- **Desktop Notifications, Scripts & AI Coding Agents**: Pipe summaries, alerts, or build notifications directly to `spd-say -o donglao -l vi "..."` or `spd-say -o pocket "..."`.
+
+## Embedded Offline Voices (43 Total)
+
+### `sd_donglao` (14 voices — 24 kHz, MIT, all support VI + EN code-switching)
+- Vietnamese North: `bich-tinh` (F, FEMALE1, default), `anh-tram` (F), `an-hoang` (M, MALE1), `anh-hien` (M)
+- Vietnamese South: `an-duyen` (F, FEMALE2), `cam-tu` (F, CHILD_FEMALE), `anh-trung` (M, MALE2), `hieu-tan` (M, CHILD_MALE)
+- Vietnamese Central: `ha-ly` (F, FEMALE3), `khoi-vi` (M, MALE3)
+- English: `bella-irwin` (F), `lucy-young` (F), `ethan-vance` (M), `isaac-turner` (M)
+
+### `sd_pocket` (19 voices — 24 kHz, 6 CC0 1.0 + 13 CC BY 4.0)
+- Female: `Alba` (FEMALE1, CC BY 4.0), `Caro_Davy` (FEMALE2, CC0 1.0), `Fantine` (FEMALE3, CC BY 4.0), `Anna` (CHILD_FEMALE, CC BY 4.0), `Vera`, `Eponine`, `Azelma`, `Mary`, `Jane`, `Eve` (CC BY 4.0)
+- Male: `Marius` (MALE1, CC0 1.0), `Javert` (MALE2, CC0 1.0), `Charles` (MALE3, CC BY 4.0), `Bill_Boerst` (CHILD_MALE, CC0 1.0), `Peter_Yearsley` (CC0 1.0), `Stuart_Bell` (CC0 1.0), `Paul`, `George`, `Michael` (CC BY 4.0)
+
+### `sd_kitten` (10 voices — 24 kHz, Apache-2.0)
+- Female: `Eleanor` (FEMALE1), `Serena` (FEMALE2), `Martha` (FEMALE3), `Grace` (CHILD_FEMALE), `Iris`, `Edith`
+- Male: `Danny` (MALE1), `Max` (MALE2), `Otis` (MALE3), `Vincent` (CHILD_MALE)
+
+## Shared Custom Rules (`~/.config/speech-dispatcher/modules/tts_rules.conf`)
+
+Rule syntax (evaluated top-to-bottom):
+- `word = replacement` — case-insensitive whole-word match (before normalizer)
+- `=Word = replacement` — case-sensitive whole-word match
+- `*literal = replacement` — case-sensitive literal substring match (operators like `->`, `=>`)
+- `~literal = replacement` — case-insensitive literal substring match
+- `re:pattern = replacement` — regex with `$1`, `$2` capture groups
+- `post:...` — runs AFTER built-in text normalization
+
+## FAQ
+
+**Does `speech-engine` require Python, GPU, or internet access?**
+No for `sd_donglao`, `sd_pocket`, and `sd_kitten`. They run 100% offline on CPU. `sd_donglao` and `sd_pocket` are pure Rust needing only `libc`/`libm`; `sd_kitten` needs only `libonnxruntime.so`.
+
+**Which module should I use for Vietnamese?**
+Use `sd_donglao`. It embeds 10 Vietnamese voices across North, South, and Central accents plus 4 English voices, and every voice supports Vietnamese-English code-switching in the same sentence.
+
+**Which module is fastest for English on Linux?**
+`sd_pocket` embeds Kyutai Pocket TTS 7M REFL with 80 ms frame-by-frame streaming (~10 ms TTFB, ~22x real-time on a Ryzen 5 5500U laptop CPU).
+
+**Can I connect to self-hosted Piper, Kokoro-FastAPI, or OpenAI TTS?**
+Yes. Use `sd_wyoming` for Wyoming TCP servers (Piper, NGHI-TTS) and `sd_openai` for OpenAI-compatible HTTP/HTTPS APIs (`POST /v1/audio/speech`). Both support multi-server ordered failover.
+
+**How do I switch between `sd_donglao` and `sd_pocket` automatically by language?**
+In `~/.config/speech-dispatcher/speechd.conf`, set `LanguageDefaultModule "en" "pocket"` and `LanguageDefaultModule "vi" "donglao"`.

@@ -3,13 +3,134 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>speech-engine — Native Rust TTS Modules for Speech Dispatcher</title>
-  <meta name="description" content="Five native Rust output modules for Linux Speech Dispatcher 0.12+: sd_donglao (Vietnamese + English offline), sd_pocket (Kyutai 7M pure Rust), sd_kitten (KittenTTS 2 Nano), sd_openai, and sd_wyoming." />
+  <title>speech-engine — Native Rust TTS Modules for Linux Speech Dispatcher (Vietnamese &amp; English)</title>
+  <meta name="description" content="Five native Rust output modules for Linux Speech Dispatcher 0.12+: sd_donglao (offline Vietnamese + English code-switching), sd_pocket (Kyutai Pocket TTS 7M pure Rust), sd_kitten (KittenTTS 2 Nano 17M ONNX), sd_openai, and sd_wyoming. Drop-in espeak-ng replacement for Orca, Readest, Firefox, and spd-say." />
+  <meta name="keywords" content="speech-dispatcher, TTS, text-to-speech, Linux, Rust, Vietnamese TTS, DongLao TTS, Kyutai Pocket TTS, KittenTTS, Wyoming, OpenAI TTS, espeak-ng replacement, Orca screen reader, Readest, offline TTS, speech synthesis, sd_donglao, sd_pocket, sd_kitten, sd_openai, sd_wyoming" />
+  <meta name="author" content="Bùi Khắc Tú (bkt92)" />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+  <link rel="canonical" href="https://bkt92.github.io/speech-engine/" />
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLMs.txt summary" />
+  <link rel="alternate" type="text/plain" href="llms-full.txt" title="LLMs-full.txt complete reference" />
+  <link rel="sitemap" type="application/xml" href="sitemap.xml" />
   <meta name="theme-color" content="#0d1015" />
-  <meta property="og:title" content="speech-engine — Native Rust Speech Dispatcher Modules" />
-  <meta property="og:description" content="Offline Vietnamese &amp; English neural TTS in single pure-Rust binaries, plus streaming OpenAI &amp; Wyoming backends for Linux Speech Dispatcher 0.12+." />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:site_name" content="speech-engine" />
+  <meta property="og:title" content="speech-engine — Pure-Rust TTS Modules for Linux Speech Dispatcher" />
+  <meta property="og:description" content="Offline Vietnamese &amp; English neural TTS in single pure-Rust binaries (43 voices, ~10 ms TTFB, zero Python), plus streaming OpenAI &amp; Wyoming failover backends." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://bkt92.github.io/speech-engine/" />
+  <meta property="og:locale" content="vi_VN" />
+  <meta property="og:locale:alternate" content="en_US" />
+  <meta property="og:image" content="https://bkt92.github.io/speech-engine/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="speech-engine: five native Rust TTS modules for Linux Speech Dispatcher" />
+
+  <!-- Twitter / X -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="speech-engine — Pure-Rust TTS Modules for Linux Speech Dispatcher" />
+  <meta name="twitter:description" content="Offline Vietnamese &amp; English neural TTS (sd_donglao, sd_pocket, sd_kitten) + streaming OpenAI &amp; Wyoming modules for Orca, Readest, Firefox, and spd-say." />
+  <meta name="twitter:image" content="https://bkt92.github.io/speech-engine/og-image.png" />
+
+  <!-- Structured Data for Google & AI Search -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "speech-engine",
+        "url": "https://bkt92.github.io/speech-engine/",
+        "downloadUrl": "https://github.com/bkt92/speech-engine/releases/latest",
+        "softwareVersion": "1.2.0",
+        "operatingSystem": "Linux (x86_64, ARM64)",
+        "applicationCategory": "DeveloperApplication",
+        "applicationSubCategory": "Text-to-Speech / Speech Dispatcher Output Modules",
+        "inLanguage": ["vi", "en"],
+        "license": "https://opensource.org/licenses/MIT",
+        "description": "Suite of five native Rust output modules for Linux Speech Dispatcher 0.12+: sd_donglao (offline Vietnamese + English), sd_pocket (Kyutai Pocket TTS 7M pure Rust), sd_kitten (KittenTTS 2 Nano 17M ONNX), sd_openai, and sd_wyoming.",
+        "author": {
+          "@type": "Person",
+          "name": "Bùi Khắc Tú",
+          "alternateName": "bkt92",
+          "url": "https://github.com/bkt92"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "Full Speech Dispatcher 0.12 protocol support with instant STOP/PAUSE cancellation",
+          "sd_donglao: offline Vietnamese (North/South/Central) and English code-switching with 14 voices",
+          "sd_pocket: pure-Rust Kyutai Pocket TTS 7M REFL with ~10 ms TTFB and 19 English voices",
+          "sd_kitten: offline KittenTTS 2 Nano 17M ONNX with 124,915-word CMU-Misaki lexicon and 10 voices",
+          "sd_openai & sd_wyoming: multi-server HTTP/HTTPS and TCP TTS with ordered failover",
+          "Shared custom pronunciation and regex rules via tts_rules.conf"
+        ],
+        "image": "https://bkt92.github.io/speech-engine/og-image.png"
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "bkt92/speech-engine",
+        "codeRepository": "https://github.com/bkt92/speech-engine",
+        "programmingLanguage": "Rust",
+        "license": "https://opensource.org/licenses/MIT",
+        "runtimePlatform": "Linux Speech Dispatcher 0.12+",
+        "targetProduct": {
+          "@type": "SoftwareApplication",
+          "name": "Speech Dispatcher"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does speech-engine require Python, GPU, or internet access?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No for sd_donglao, sd_pocket, and sd_kitten. All three run 100% offline on CPU without Python or espeak-ng. sd_donglao and sd_pocket are pure Rust requiring only libc/libm; sd_kitten requires only libonnxruntime.so."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which module should I use for Vietnamese text-to-speech on Linux?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Use sd_donglao. It embeds DongLao-TTS v1 (student-q8_0.gguf, 49.97 MiB) with 10 Vietnamese voices across North, South, and Central accents plus 4 English voices, supporting Vietnamese-English code-switching in the same sentence."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which Linux applications work with speech-engine?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Any application using Speech Dispatcher (libspeechd or spd-say) works automatically: Orca screen reader, Readest, Foliate, Firefox Web Speech API, Calibre E-book Viewer, Emacs (speechd-el), desktop notification scripts, and AI coding agent alerts."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I use sd_donglao for Vietnamese and sd_pocket for English automatically?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "In ~/.config/speech-dispatcher/speechd.conf, set DefaultModule pocket, LanguageDefaultModule \"en\" \"pocket\", and LanguageDefaultModule \"vi\" \"donglao\", then run systemctl --user restart speech-dispatcher."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I connect self-hosted Piper, Kokoro-FastAPI, or OpenAI TTS servers?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Use sd_wyoming for Wyoming TCP servers (Piper, NGHI-TTS) and sd_openai for OpenAI-compatible HTTP/HTTPS APIs (POST /v1/audio/speech). Both support parallel voice discovery and ordered failover."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -34,8 +155,8 @@
         <a href="#listen" data-i18n="nav.listen">Nghe thử</a>
         <a href="#voices" data-i18n="nav.voices">Giọng đọc</a>
         <a href="#install" data-i18n="nav.install">Cài đặt</a>
-        <a href="#rules" data-i18n="nav.rules">Rules</a>
-        <a href="#architecture" data-i18n="nav.arch">Kiến trúc</a>
+        <a href="#apps" data-i18n="nav.apps">Ứng dụng</a>
+        <a href="#faq" data-i18n="nav.faq">FAQ</a>
       </nav>
 
       <div class="header-actions">
@@ -60,8 +181,10 @@
       <a href="#listen" data-i18n="nav.listen">Nghe thử</a>
       <a href="#voices" data-i18n="nav.voices">Giọng đọc</a>
       <a href="#install" data-i18n="nav.install">Cài đặt</a>
+      <a href="#apps" data-i18n="nav.apps">Ứng dụng</a>
       <a href="#rules" data-i18n="nav.rules">Rules</a>
       <a href="#architecture" data-i18n="nav.arch">Kiến trúc</a>
+      <a href="#faq" data-i18n="nav.faq">FAQ</a>
     </nav>
   </header>
 
@@ -441,6 +564,29 @@
           <p data-i18n="install.subtitle">Chọn module bạn cần, kiến trúc CPU và giọng mặc định — công cụ sẽ sinh sẵn lệnh cài đặt, nội dung <code>speechd.conf</code> và lệnh kiểm thử.</p>
         </div>
 
+        <div class="prereq-card">
+          <div class="prereq-head">
+            <div>
+              <span class="prereq-step" data-i18n="prereq.badge">Bước 0 · Yêu cầu nền tảng</span>
+              <h3 data-i18n="prereq.title">Cài đặt Speech Dispatcher trước</h3>
+            </div>
+            <div class="filter-bar prereq-tabs" role="tablist" aria-label="Linux distribution">
+              <button type="button" class="chip active" data-distro="debian">Ubuntu / Debian</button>
+              <button type="button" class="chip" data-distro="fedora">Fedora</button>
+              <button type="button" class="chip" data-distro="arch">Arch Linux</button>
+              <button type="button" class="chip" data-distro="opensuse">openSUSE</button>
+            </div>
+          </div>
+          <div class="code-card">
+            <div class="code-head">
+              <span id="distroLabel">Ubuntu / Debian / Linux Mint / Pop!_OS</span>
+              <button type="button" class="copy-btn" data-copy-target="cmdPrereq" data-i18n="common.copy">Copy</button>
+            </div>
+            <pre><code id="cmdPrereq"></code></pre>
+          </div>
+          <p id="distroNote" class="prereq-note"></p>
+        </div>
+
         <div class="builder-grid">
           <div class="builder-panel">
             <div class="panel-group">
@@ -514,8 +660,93 @@
       </div>
     </section>
 
+    <!-- Apps & Integrations -->
+    <section id="apps" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker" data-i18n="apps.kicker">Hệ sinh thái Linux</span>
+          <h2 data-i18n="apps.title">Ứng dụng sử dụng trực tiếp speech-engine</h2>
+          <p data-i18n="apps.subtitle">Mọi phần mềm Linux hỗ trợ <code>speech-dispatcher</code> (<code>libspeechd</code> hoặc <code>spd-say</code>) đều tự động có giọng đọc tiếng Việt &amp; tiếng Anh tự nhiên mà không cần chỉnh mã nguồn.</p>
+        </div>
+
+        <div class="apps-grid">
+          <article class="app-card">
+            <div class="app-icon" aria-hidden="true">O</div>
+            <div class="app-body">
+              <div class="app-head">
+                <h3>Orca Screen Reader</h3>
+                <span class="app-tag" data-i18n="apps.tagA11y">Trợ năng</span>
+              </div>
+              <p data-i18n="apps.orca">Trình đọc màn hình mặc định của GNOME/Linux. Kết hợp hoàn hảo với cơ chế hủy STOP/PAUSE tức thì (703/704) để điều hướng bằng bàn phím cực mượt.</p>
+              <code>Preferences → Voice → Speech system: Speech Dispatcher</code>
+            </div>
+          </article>
+
+          <article class="app-card">
+            <div class="app-icon" aria-hidden="true">R</div>
+            <div class="app-body">
+              <div class="app-head">
+                <h3>Readest &amp; Foliate</h3>
+                <span class="app-tag" data-i18n="apps.tagEbook">Đọc sách</span>
+              </div>
+              <p data-i18n="apps.readest">Đọc to sách EPUB/PDF dài hàng giờ. Giữ tiến trình pw-play/paplay sống giữa các câu (audio_idle_timeout_ms) kèm micro-fade 5 ms giúp không còn tiếng click/pop.</p>
+              <code>Read Aloud / TTS → Speech Dispatcher (donglao / pocket)</code>
+            </div>
+          </article>
+
+          <article class="app-card">
+            <div class="app-icon" aria-hidden="true">F</div>
+            <div class="app-body">
+              <div class="app-head">
+                <h3 data-i18n="apps.firefoxTitle">Firefox &amp; Trình duyệt web</h3>
+                <span class="app-tag">Web Speech API</span>
+              </div>
+              <p data-i18n="apps.firefox">Trên Linux, Firefox định tuyến window.speechSynthesis thẳng qua Speech Dispatcher — các trang đọc báo, từ điển hay extension Read Aloud dùng ngay giọng offline.</p>
+              <code>about:config → media.webspeech.synth.enabled = true</code>
+            </div>
+          </article>
+
+          <article class="app-card">
+            <div class="app-icon" aria-hidden="true">C</div>
+            <div class="app-body">
+              <div class="app-head">
+                <h3>Calibre E-book Viewer</h3>
+                <span class="app-tag" data-i18n="apps.tagEbook">Đọc sách</span>
+              </div>
+              <p data-i18n="apps.calibre">Trình đọc và quản lý thư viện ebook phổ biến. Chọn module Speech Dispatcher để nghe sách tiếng Việt hoặc tiếng Anh hoàn toàn offline trên laptop.</p>
+              <code>Viewer → Read aloud → Engine: speechd</code>
+            </div>
+          </article>
+
+          <article class="app-card">
+            <div class="app-icon" aria-hidden="true">E</div>
+            <div class="app-body">
+              <div class="app-head">
+                <h3>Emacs (speechd-el)</h3>
+                <span class="app-tag" data-i18n="apps.tagDev">Lập trình</span>
+              </div>
+              <p data-i18n="apps.emacs">Điều khiển bằng bàn phím, đọc code/tài liệu và phản hồi sự kiện editor qua giao thức Speech Dispatcher 0.12 chuẩn.</p>
+              <code>(setq speechd-out-active-drivers '(ssip))</code>
+            </div>
+          </article>
+
+          <article class="app-card">
+            <div class="app-icon" aria-hidden="true">$</div>
+            <div class="app-body">
+              <div class="app-head">
+                <h3 data-i18n="apps.cliTitle">CLI, Scripts &amp; AI Agents</h3>
+                <span class="app-tag" data-i18n="apps.tagAuto">Tự động hóa</span>
+              </div>
+              <p data-i18n="apps.cli">Phát thông báo build xong, đọc tóm tắt từ AI coding agent hoặc cronjob bằng một lệnh duy nhất, không cần mở Python hay server nền.</p>
+              <code>spd-say -o donglao -l vi "Build thành công!"</code>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- Custom Rules Playground -->
-    <section id="rules" class="section">
+    <section id="rules" class="section section-alt">
       <div class="container">
         <div class="section-head">
           <span class="section-kicker" data-i18n="rules.kicker">Dùng chung cho sd_donglao · sd_pocket · sd_kitten</span>
@@ -558,7 +789,7 @@
     </section>
 
     <!-- Architecture -->
-    <section id="architecture" class="section section-alt">
+    <section id="architecture" class="section">
       <div class="container">
         <div class="section-head">
           <span class="section-kicker" data-i18n="arch.kicker">Thiết kế hệ thống</span>
@@ -654,6 +885,39 @@
         </div>
       </div>
     </section>
+    <!-- FAQ -->
+    <section id="faq" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker" data-i18n="faq.kicker">Hỏi đáp nhanh</span>
+          <h2 data-i18n="faq.title">Câu hỏi thường gặp</h2>
+          <p data-i18n="faq.subtitle">Những câu trả lời ngắn gọn, dễ tra cứu cho cả người dùng lẫn công cụ tìm kiếm / AI.</p>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary data-i18n="faq.q1">speech-engine có cần Python, GPU hay Internet không?</summary>
+            <p data-i18n="faq.a1">Không đối với sd_donglao, sd_pocket và sd_kitten. Cả ba chạy 100% offline trên CPU và không cần Python hay espeak-ng. sd_donglao và sd_pocket là thuần Rust (chỉ cần libc/libm); sd_kitten chỉ cần thư viện libonnxruntime.so.</p>
+          </details>
+          <details class="faq-item">
+            <summary data-i18n="faq.q2">Nên chọn module nào cho tiếng Việt?</summary>
+            <p data-i18n="faq.a2">Chọn sd_donglao. Module nhúng sẵn DongLao-TTS v1 (student-q8_0.gguf, 49.97 MiB) với 10 giọng Việt đủ Bắc/Nam/Trung + 4 giọng Anh; mọi giọng đều hỗ trợ đọc xen kẽ Việt–Anh (code-switching) trong cùng một câu.</p>
+          </details>
+          <details class="faq-item">
+            <summary data-i18n="faq.q3">Module nào nhẹ và nhanh nhất cho tiếng Anh?</summary>
+            <p data-i18n="faq.a3">sd_pocket nhúng Kyutai Pocket TTS 7M REFL với streaming theo từng frame 80 ms, đạt độ trễ đầu ra ~10 ms và tốc độ khoảng 22x thời gian thực trên CPU laptop (Ryzen 5 5500U).</p>
+          </details>
+          <details class="faq-item">
+            <summary data-i18n="faq.q4">Làm sao tự chuyển sang sd_donglao khi đọc tiếng Việt và sd_pocket khi đọc tiếng Anh?</summary>
+            <p data-i18n="faq.a4">Trong ~/.config/speech-dispatcher/speechd.conf, khai báo DefaultModule pocket, LanguageDefaultModule "en" "pocket" và LanguageDefaultModule "vi" "donglao", sau đó chạy systemctl --user restart speech-dispatcher.</p>
+          </details>
+          <details class="faq-item">
+            <summary data-i18n="faq.q5">Có kết nối được với Piper, Kokoro-FastAPI hoặc OpenAI TTS không?</summary>
+            <p data-i18n="faq.a5">Có. Dùng sd_wyoming cho các Wyoming TCP server (Piper, NGHI-TTS…) và sd_openai cho API tương thích OpenAI (POST /v1/audio/speech). Cả hai đều tự pull danh sách giọng song song khi INIT và tự failover theo thứ tự khai báo.</p>
+          </details>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -671,6 +935,9 @@
         <a href="https://github.com/bkt92/speech-engine/blob/main/README.md" target="_blank" rel="noopener noreferrer">README (EN)</a>
         <a href="https://github.com/bkt92/speech-engine/blob/main/README.vi.md" target="_blank" rel="noopener noreferrer">README (VI)</a>
         <a href="https://github.com/bkt92/speech-engine/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer">Third-Party Notices</a>
+        <a href="llms.txt">llms.txt</a>
+        <a href="llms-full.txt">llms-full.txt</a>
+        <a href="sitemap.xml">sitemap.xml</a>
         <a href="https://github.com/bkt92/speech-engine/issues" target="_blank" rel="noopener noreferrer">Issues</a>
       </div>
     </div>

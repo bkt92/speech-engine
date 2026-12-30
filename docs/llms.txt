@@ -1,0 +1,25 @@
+# speech-engine
+
+> Five native Rust output modules for Linux Speech Dispatcher (0.12+), delivering offline Vietnamese + English neural TTS (`sd_donglao`, `sd_pocket`, `sd_kitten`) and multi-server streaming TTS (`sd_openai`, `sd_wyoming`) as drop-in replacements for `espeak-ng`.
+
+- Repository: https://github.com/bkt92/speech-engine
+- Website: https://bkt92.github.io/speech-engine/
+- Releases: https://github.com/bkt92/speech-engine/releases/latest
+- Current version: v1.2.0
+- Author: Bùi Khắc Tú (bkt92)
+- License: MIT OR Apache-2.0 (Rust source); third-party models and voices keep their upstream licenses (MIT, CC0 1.0, CC BY 4.0, Apache-2.0)
+
+## Modules
+
+- `sd_donglao` (~70 MB, pure Rust, libc/libm only): Offline Vietnamese (North/South/Central) + English code-switching TTS powered by embedded DongLao-TTS v1 (`student-q8_0.gguf`, 49.97 MiB) and VI+EN `sea-g2p` (14.43 MiB gzip). 14 built-in 24 kHz voices (MIT).
+- `sd_pocket` (~29 MB, pure Rust, libc/libm only): Offline English TTS powered by Kyutai Pocket TTS 7M REFL (`english_7m_refl_2026-10`, 6.9M params, BF16 ~13.1 MB) on `xn-ptts`. True 80 ms frame streaming (~10 ms TTFB, ~22x real-time on laptop CPU). 19 built-in 24 kHz voices (6 CC0 1.0, 13 CC BY 4.0).
+- `sd_kitten` (~25 MB, ONNX CPU via `libonnxruntime.so`): Offline English TTS embedding KittenTTS 2 Nano (17M int8 ONNX) and a 124,915-entry CMU-Misaki lexicon. 10 built-in 24 kHz voices (Apache-2.0).
+- `sd_openai` (~2.4 MB, pure Rust `rustls`): Connects over HTTP/HTTPS (OS CA store) to OpenAI-compatible TTS APIs (`POST /v1/audio/speech` — OpenAI, Kokoro-FastAPI, OpenedAI-Speech, Speaches, Edge-TTS-OpenAI, vLLM-Omni) with ordered multi-server failover and PCM/WAV streaming.
+- `sd_wyoming` (~731 KB): Connects over TCP to one or more Wyoming protocol TTS servers (Piper, NGHI-TTS, etc.) with parallel `INIT` discovery and ordered failover.
+
+## Key Links
+
+- [Full documentation for LLMs](https://bkt92.github.io/speech-engine/llms-full.txt): Complete install guide per Linux distro, app integrations, all 43 voices, config syntax, and FAQ.
+- [README (English)](https://github.com/bkt92/speech-engine/blob/main/README.md)
+- [README (Tiếng Việt)](https://github.com/bkt92/speech-engine/blob/main/README.vi.md)
+- [Third-Party Notices](https://github.com/bkt92/speech-engine/blob/main/THIRD_PARTY_NOTICES.md)

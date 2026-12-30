@@ -205,8 +205,10 @@
       'nav.listen': 'Nghe thử',
       'nav.voices': 'Giọng đọc',
       'nav.install': 'Cài đặt',
+      'nav.apps': 'Ứng dụng',
       'nav.rules': 'Rules',
       'nav.arch': 'Kiến trúc',
+      'nav.faq': 'FAQ',
       'hero.eyebrow': 'Speech Dispatcher 0.12+ · Rust Native · Linux',
       'hero.title': 'Giọng đọc TTS <span class="accent-gradient">thuần Rust</span> cho hệ thống Linux của bạn.',
       'hero.lead': 'Năm native output module dùng chung một lõi giao thức Speech Dispatcher 0.12 và đường ống phát âm thanh streaming. Ba engine offline nhúng sẵn model (tiếng Việt + tiếng Anh song ngữ) và hai engine kết nối server Wyoming / OpenAI-compatible.',
@@ -289,6 +291,36 @@
       'install.hint': 'Lưu ý: trọng số model (~111 MB assets) được tải tự động từ Hugging Face khi chạy install.sh — không commit vào git.',
       'install.outStep1': '1. Cài đặt binary',
       'install.outStep3': '3. Khởi động lại & kiểm thử',
+      'prereq.badge': 'Bước 0 · Yêu cầu nền tảng',
+      'prereq.title': 'Cài đặt Speech Dispatcher trước',
+      'apps.kicker': 'Hệ sinh thái Linux',
+      'apps.title': 'Ứng dụng sử dụng trực tiếp speech-engine',
+      'apps.subtitle': 'Mọi phần mềm Linux hỗ trợ speech-dispatcher (libspeechd hoặc spd-say) đều tự động có giọng đọc tiếng Việt & tiếng Anh tự nhiên mà không cần chỉnh mã nguồn.',
+      'apps.tagA11y': 'Trợ năng',
+      'apps.tagEbook': 'Đọc sách',
+      'apps.tagDev': 'Lập trình',
+      'apps.tagAuto': 'Tự động hóa',
+      'apps.orca': 'Trình đọc màn hình mặc định của GNOME/Linux. Kết hợp hoàn hảo với cơ chế hủy STOP/PAUSE tức thì (703/704) để điều hướng bằng bàn phím cực mượt.',
+      'apps.readest': 'Đọc to sách EPUB/PDF dài hàng giờ. Giữ tiến trình pw-play/paplay sống giữa các câu (audio_idle_timeout_ms) kèm micro-fade 5 ms giúp không còn tiếng click/pop.',
+      'apps.firefoxTitle': 'Firefox & Trình duyệt web',
+      'apps.firefox': 'Trên Linux, Firefox định tuyến window.speechSynthesis thẳng qua Speech Dispatcher — các trang đọc báo, từ điển hay extension Read Aloud dùng ngay giọng offline.',
+      'apps.calibre': 'Trình đọc và quản lý thư viện ebook phổ biến. Chọn module Speech Dispatcher để nghe sách tiếng Việt hoặc tiếng Anh hoàn toàn offline trên laptop.',
+      'apps.emacs': 'Điều khiển bằng bàn phím, đọc code/tài liệu và phản hồi sự kiện editor qua giao thức Speech Dispatcher 0.12 chuẩn.',
+      'apps.cliTitle': 'CLI, Scripts & AI Agents',
+      'apps.cli': 'Phát thông báo build xong, đọc tóm tắt từ AI coding agent hoặc cronjob bằng một lệnh duy nhất, không cần mở Python hay server nền.',
+      'faq.kicker': 'Hỏi đáp nhanh',
+      'faq.title': 'Câu hỏi thường gặp',
+      'faq.subtitle': 'Những câu trả lời ngắn gọn, dễ tra cứu cho cả người dùng lẫn công cụ tìm kiếm / AI.',
+      'faq.q1': 'speech-engine có cần Python, GPU hay Internet không?',
+      'faq.a1': 'Không đối với sd_donglao, sd_pocket và sd_kitten. Cả ba chạy 100% offline trên CPU và không cần Python hay espeak-ng. sd_donglao và sd_pocket là thuần Rust (chỉ cần libc/libm); sd_kitten chỉ cần thư viện libonnxruntime.so.',
+      'faq.q2': 'Nên chọn module nào cho tiếng Việt?',
+      'faq.a2': 'Chọn sd_donglao. Module nhúng sẵn DongLao-TTS v1 (student-q8_0.gguf, 49.97 MiB) với 10 giọng Việt đủ Bắc/Nam/Trung + 4 giọng Anh; mọi giọng đều hỗ trợ đọc xen kẽ Việt–Anh (code-switching) trong cùng một câu.',
+      'faq.q3': 'Module nào nhẹ và nhanh nhất cho tiếng Anh?',
+      'faq.a3': 'sd_pocket nhúng Kyutai Pocket TTS 7M REFL với streaming theo từng frame 80 ms, đạt độ trễ đầu ra ~10 ms và tốc độ khoảng 22x thời gian thực trên CPU laptop (Ryzen 5 5500U).',
+      'faq.q4': 'Làm sao tự chuyển sang sd_donglao khi đọc tiếng Việt và sd_pocket khi đọc tiếng Anh?',
+      'faq.a4': 'Trong ~/.config/speech-dispatcher/speechd.conf, khai báo DefaultModule pocket, LanguageDefaultModule "en" "pocket" và LanguageDefaultModule "vi" "donglao", sau đó chạy systemctl --user restart speech-dispatcher.',
+      'faq.q5': 'Có kết nối được với Piper, Kokoro-FastAPI hoặc OpenAI TTS không?',
+      'faq.a5': 'Có. Dùng sd_wyoming cho các Wyoming TCP server (Piper, NGHI-TTS…) và sd_openai cho API tương thích OpenAI (POST /v1/audio/speech). Cả hai đều tự pull danh sách giọng song song khi INIT và tự failover theo thứ tự khai báo.',
       'rules.kicker': 'Dùng chung cho sd_donglao · sd_pocket · sd_kitten',
       'rules.title': 'Thử nghiệm cú pháp tts_rules.conf',
       'rules.subtitle': 'Tùy chỉnh cách đọc từ viết tắt, ký hiệu toán tử, regex hoặc hậu xử lý sau bước chuẩn hóa văn bản. Kết quả được mô phỏng trực tiếp trong trình duyệt.',
@@ -312,8 +344,10 @@
       'nav.listen': 'Listen',
       'nav.voices': 'Voices',
       'nav.install': 'Install',
+      'nav.apps': 'Apps',
       'nav.rules': 'Rules',
       'nav.arch': 'Architecture',
+      'nav.faq': 'FAQ',
       'hero.eyebrow': 'Speech Dispatcher 0.12+ · Rust Native · Linux',
       'hero.title': '<span class="accent-gradient">Pure-Rust</span> TTS modules for your Linux desktop.',
       'hero.lead': 'Five native output modules built on a shared Speech Dispatcher 0.12 protocol engine and streaming audio pipeline. Three offline neural engines (Vietnamese + English bilingual) plus Wyoming TCP and OpenAI-compatible HTTP/HTTPS backends.',
@@ -396,6 +430,36 @@
       'install.hint': 'Note: pretrained weights (~111 MB assets) are downloaded automatically from Hugging Face by install.sh and are not committed to git.',
       'install.outStep1': '1. Install binaries',
       'install.outStep3': '3. Restart & test',
+      'prereq.badge': 'Step 0 · Prerequisite',
+      'prereq.title': 'Install Speech Dispatcher first',
+      'apps.kicker': 'Linux Ecosystem',
+      'apps.title': 'Apps that work out of the box with speech-engine',
+      'apps.subtitle': 'Any Linux app speaking to speech-dispatcher (libspeechd or spd-say) immediately gets natural offline Vietnamese and English voices with zero code changes.',
+      'apps.tagA11y': 'Accessibility',
+      'apps.tagEbook': 'E-books',
+      'apps.tagDev': 'Developer',
+      'apps.tagAuto': 'Automation',
+      'apps.orca': 'Default GNOME/Linux screen reader. Pairs cleanly with instant STOP/PAUSE cancellation (703/704) for responsive keyboard navigation.',
+      'apps.readest': 'Reads long EPUB/PDF books aloud. Persistent pw-play/paplay keep-alive (audio_idle_timeout_ms) and 5 ms micro-fades remove pops and clicks between sentences.',
+      'apps.firefoxTitle': 'Firefox & Web Browsers',
+      'apps.firefox': 'On Linux, Firefox routes window.speechSynthesis through Speech Dispatcher — news sites, dictionaries, and Read Aloud extensions immediately use offline voices.',
+      'apps.calibre': 'Popular e-book library and reader. Point Read Aloud to Speech Dispatcher for offline Vietnamese and English listening on your laptop.',
+      'apps.emacs': 'Keyboard-driven reading of code, documentation, and editor events over the standard Speech Dispatcher 0.12 protocol.',
+      'apps.cliTitle': 'CLI, Scripts & AI Agents',
+      'apps.cli': 'Speak build notifications, cron alerts, or AI coding agent summaries with a single command — no Python runtime or background server required.',
+      'faq.kicker': 'Quick Answers',
+      'faq.title': 'Frequently asked questions',
+      'faq.subtitle': 'Concise, structured answers for humans, search engines, and AI assistants.',
+      'faq.q1': 'Does speech-engine require Python, a GPU, or internet access?',
+      'faq.a1': 'No for sd_donglao, sd_pocket, and sd_kitten. All three run 100% offline on CPU with zero Python or espeak-ng. sd_donglao and sd_pocket are pure Rust (libc/libm only); sd_kitten needs only libonnxruntime.so.',
+      'faq.q2': 'Which module should I use for Vietnamese?',
+      'faq.a2': 'Use sd_donglao. It embeds DongLao-TTS v1 (student-q8_0.gguf, 49.97 MiB) with 10 Vietnamese voices across North, South, and Central accents plus 4 English voices, supporting Vietnamese-English code-switching in the same sentence.',
+      'faq.q3': 'Which module is fastest for English?',
+      'faq.a3': 'sd_pocket embeds Kyutai Pocket TTS 7M REFL with 80 ms frame-by-frame streaming, delivering ~10 ms TTFB at ~22x real-time on a Ryzen 5 5500U laptop CPU.',
+      'faq.q4': 'How do I route Vietnamese to sd_donglao and English to sd_pocket automatically?',
+      'faq.a4': 'In ~/.config/speech-dispatcher/speechd.conf, set DefaultModule pocket, LanguageDefaultModule "en" "pocket", and LanguageDefaultModule "vi" "donglao", then run systemctl --user restart speech-dispatcher.',
+      'faq.q5': 'Can I connect self-hosted Piper, Kokoro-FastAPI, or OpenAI TTS?',
+      'faq.a5': 'Yes. Use sd_wyoming for Wyoming TCP servers (Piper, NGHI-TTS, etc.) and sd_openai for OpenAI-compatible HTTP/HTTPS APIs (POST /v1/audio/speech). Both discover voices in parallel on INIT and fail over in declaration order.',
       'rules.kicker': 'Shared across sd_donglao · sd_pocket · sd_kitten',
       'rules.title': 'Try the tts_rules.conf syntax',
       'rules.subtitle': 'Customize abbreviations, operators, regex captures, or post-normalization fixes. Output updates live in your browser.',
@@ -427,7 +491,60 @@ re:\\bPR#(\\d+)\\b = pull request $1
 re:\\bv(\\d+)\\.(\\d+)\\.(\\d+)\\b = version $1 point $2 point $3
 post:forty-two = forty two`;
 
+  const DISTROS = {
+    debian: {
+      label: 'Ubuntu / Debian / Linux Mint / Pop!_OS',
+      cmd: [
+        'sudo apt update',
+        'sudo apt install -y speech-dispatcher speech-dispatcher-audio-plugins libspeechd2 pipewire-bin',
+        'systemctl --user enable --now speech-dispatcher.socket || systemctl --user enable --now speech-dispatcher',
+        'spd-say --version && spd-say "Speech Dispatcher is ready."'
+      ].join('\n'),
+      note: {
+        vi: 'Không cần cài espeak-ng, Python hay pip nếu dùng sd_donglao / sd_pocket. Nếu dùng sd_kitten, cài thêm libonnxruntime.so.1.21 (hoặc trỏ ort_dylib_path trong kitten.conf).',
+        en: 'No need to install espeak-ng, Python, or pip for sd_donglao / sd_pocket. For sd_kitten, provide libonnxruntime.so.1.21 (or set ort_dylib_path in kitten.conf).'
+      }
+    },
+    fedora: {
+      label: 'Fedora Linux',
+      cmd: [
+        'sudo dnf install -y speech-dispatcher speech-dispatcher-utils pipewire-utils',
+        'systemctl --user enable --now speech-dispatcher.socket || systemctl --user enable --now speech-dispatcher',
+        'spd-say --version && spd-say "Speech Dispatcher is ready."'
+      ].join('\n'),
+      note: {
+        vi: 'Lưu ý trên Fedora x86_64: kiểm tra thư mục module của hệ thống (/usr/lib64/speech-dispatcher-modules hoặc /usr/lib/speech-dispatcher-modules) để copy binary đúng vị trí.',
+        en: 'Tip on Fedora x86_64: check whether Speech Dispatcher scans /usr/lib64/speech-dispatcher-modules or /usr/lib/speech-dispatcher-modules before placing binaries.'
+      }
+    },
+    arch: {
+      label: 'Arch Linux / Manjaro / EndeavourOS',
+      cmd: [
+        'sudo pacman -S --needed speech-dispatcher pipewire',
+        'systemctl --user enable --now speech-dispatcher.socket || systemctl --user enable --now speech-dispatcher',
+        'spd-say --version && spd-say "Speech Dispatcher is ready."'
+      ].join('\n'),
+      note: {
+        vi: 'Có thể dùng pipewire (pw-play), pulseaudio (paplay) hoặc alsa-utils (aplay) — tất cả module đều tự động phát hiện trình phát.',
+        en: 'Works with pipewire (pw-play), pulseaudio (paplay), or alsa-utils (aplay) — every module auto-detects the available audio sink.'
+      }
+    },
+    opensuse: {
+      label: 'openSUSE Tumbleweed / Leap',
+      cmd: [
+        'sudo zypper install speech-dispatcher pipewire-tools',
+        'systemctl --user enable --now speech-dispatcher.socket || systemctl --user enable --now speech-dispatcher',
+        'spd-say --version && spd-say "Speech Dispatcher is ready."'
+      ].join('\n'),
+      note: {
+        vi: 'Tương tự Fedora, hãy kiểm tra đường dẫn thư mục speech-dispatcher-modules nếu hệ thống dùng /usr/lib64/.',
+        en: 'As on Fedora, verify whether your openSUSE build expects modules under /usr/lib64/speech-dispatcher-modules or /usr/lib/speech-dispatcher-modules.'
+      }
+    }
+  };
+
   let currentLang = detectInitialLang();
+  let currentDistro = 'debian';
   let currentSampleFilter = 'all';
   let currentSampleIdx = 0;
   let voiceModFilter = 'all';
@@ -468,9 +585,28 @@ post:forty-two = forty two`;
     renderSamples();
     updateNowPlayingUI();
     renderVoices();
+    renderPrereq();
     renderBuilder();
     runRulesPreview();
   }
+
+  function renderPrereq() {
+    const d = DISTROS[currentDistro] || DISTROS.debian;
+    const labelEl = document.getElementById('distroLabel');
+    const cmdEl = document.getElementById('cmdPrereq');
+    const noteEl = document.getElementById('distroNote');
+    if (labelEl) labelEl.textContent = d.label;
+    if (cmdEl) cmdEl.textContent = d.cmd;
+    if (noteEl) noteEl.textContent = d.note[currentLang];
+  }
+
+  document.querySelectorAll('[data-distro]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentDistro = btn.dataset.distro;
+      document.querySelectorAll('[data-distro]').forEach(b => b.classList.toggle('active', b === btn));
+      renderPrereq();
+    });
+  });
 
   // Theme
   const savedTheme = localStorage.getItem('se_theme');
