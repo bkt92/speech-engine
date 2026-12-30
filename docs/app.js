@@ -574,13 +574,16 @@ post:forty-two = forty two`;
       btn.classList.toggle('active', btn.dataset.langBtn === lang);
     });
     document.querySelectorAll('[data-i18n]').forEach(el => {
-      el.textContent = t(el.dataset.i18n);
+      const val = I18N[currentLang]?.[el.dataset.i18n] ?? I18N.en[el.dataset.i18n];
+      if (val !== undefined) el.textContent = val;
     });
     document.querySelectorAll('[data-i18n-html]').forEach(el => {
-      el.innerHTML = t(el.dataset.i18nHtml);
+      const val = I18N[currentLang]?.[el.dataset.i18nHtml] ?? I18N.en[el.dataset.i18nHtml];
+      if (val !== undefined) el.innerHTML = val;
     });
     document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-      el.placeholder = t(el.dataset.i18nPlaceholder);
+      const val = I18N[currentLang]?.[el.dataset.i18nPlaceholder] ?? I18N.en[el.dataset.i18nPlaceholder];
+      if (val !== undefined) el.placeholder = val;
     });
     renderSamples();
     updateNowPlayingUI();
